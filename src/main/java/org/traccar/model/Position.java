@@ -314,6 +314,20 @@ public class Position extends Message {
         this.network = network;
     }
 
+    private transient byte[] tediForwardingData;
+
+    @JsonIgnore
+    @QueryIgnore
+    public byte[] getTediForwardingData() {
+        return tediForwardingData;
+    }
+
+    @JsonIgnore
+    @QueryIgnore
+    public void setTediForwardingData(byte[] tediForwardingData) {
+        this.tediForwardingData = tediForwardingData;
+    }
+
     private List<Long> geofenceIds;
 
     public List<Long> getGeofenceIds() {

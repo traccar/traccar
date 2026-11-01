@@ -21,8 +21,10 @@ import com.google.inject.ProvisionException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.traccar.broadcast.BroadcastService;
+import org.traccar.protocol.PacketRouter;
 import org.traccar.schedule.ScheduleManager;
 import org.traccar.storage.DatabaseModule;
+import org.traccar.storage.ForwardingLogStorage;
 import org.traccar.web.WebModule;
 import org.traccar.web.WebServer;
 
@@ -120,7 +122,8 @@ public final class Main {
 
             var services = new ArrayList<LifecycleObject>();
             for (var clazz : List.of(
-                    ScheduleManager.class, ServerManager.class, WebServer.class, BroadcastService.class)) {
+                    ScheduleManager.class, ServerManager.class, WebServer.class, BroadcastService.class,
+                    PacketRouter.class, ForwardingLogStorage.class)) {
                 var service = injector.getInstance(clazz);
                 if (service != null) {
                     service.start();

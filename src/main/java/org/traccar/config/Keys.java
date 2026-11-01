@@ -1106,6 +1106,22 @@ public final class Keys {
             7007);
 
     /**
+     * Number of workers used for dynamic TEDI AIS-140 forwarding.
+     */
+    public static final ConfigKey<Integer> TEDI_FORWARD_THREADS = new IntegerConfigKey(
+            "tedi.forward.threads",
+            List.of(KeyType.CONFIG),
+            4);
+
+    /**
+     * Maximum number of pending dynamic TEDI AIS-140 forwarding tasks.
+     */
+    public static final ConfigKey<Integer> TEDI_FORWARD_QUEUE_SIZE = new IntegerConfigKey(
+            "tedi.forward.queue",
+            List.of(KeyType.CONFIG),
+            1000);
+
+    /**
      * Enable position forwarding retries. When enabled, additional attempts are made to deliver positions. If initial
      * delivery fails because of an unreachable server or an HTTP response different from '2xx', the software waits
      * for 'forward.retry.delay' milliseconds to retry delivery. On subsequent failures, this delay is duplicated.

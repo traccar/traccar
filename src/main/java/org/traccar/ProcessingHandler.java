@@ -59,6 +59,8 @@ import org.traccar.handler.events.ProximityEventHandler;
 import org.traccar.handler.network.AcknowledgementHandler;
 import org.traccar.helper.PositionLogger;
 import org.traccar.model.Position;
+import org.traccar.protocol.PacketRouter;
+import org.traccar.protocol.TediAis140ForwardingContext;
 import org.traccar.session.cache.CacheManager;
 
 import java.util.HashMap;
@@ -80,6 +82,7 @@ public class ProcessingHandler extends ChannelInboundHandlerAdapter implements B
     private final List<BasePositionHandler> positionHandlers;
     private final List<BaseEventHandler> eventHandlers;
     private final PostProcessHandler postProcessHandler;
+    private final PacketRouter packetRouter;
 
     private record QueuedPosition(ChannelHandlerContext ctx, Position position) {}
 
@@ -91,8 +94,9 @@ public class ProcessingHandler extends ChannelInboundHandlerAdapter implements B
 
     @Inject
     public ProcessingHandler(
-            Injector injector, Config config,
+            Injector injector, Config config, PacketRouter packetRouter,
             CacheManager cacheManager, NotificationManager notificationManager, PositionLogger positionLogger) {
+        this.packetRouter = packetRouter;
         this.cacheManager = cacheManager;
         this.notificationManager = notificationManager;
         this.positionLogger = positionLogger;
@@ -198,11 +202,16 @@ public class ProcessingHandler extends ChannelInboundHandlerAdapter implements B
     private void finishedProcessing(ChannelHandlerContext ctx, Position position, boolean filtered) {
         if (!filtered) {
             postProcessHandler.handlePosition(position, ignore -> {
+                byte[] forwardingData = TediAis140ForwardingContext.take(position);
+                if (forwardingData != null && position.getId() != 0) {
+                    packetRouter.submit(position, forwardingData);
+                }
                 positionLogger.log(ctx, position);
                 ctx.writeAndFlush(new AcknowledgementHandler.EventHandled(position));
                 processNextPosition(position.getDeviceId());
             });
         } else {
+            TediAis140ForwardingContext.take(position);
             ctx.writeAndFlush(new AcknowledgementHandler.EventHandled(position));
             processNextPosition(position.getDeviceId());
         }

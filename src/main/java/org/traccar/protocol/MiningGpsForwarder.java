@@ -32,8 +32,11 @@ import org.traccar.model.Device;
 import org.traccar.model.Position;
 import org.traccar.session.cache.CacheManager;
 
+import java.io.IOException;
+import java.io.InputStream;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.nio.charset.StandardCharsets;
 import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -77,6 +80,7 @@ final class MiningGpsForwarder {
     private static final int MAX_QUEUED_REQUESTS = 10_000;
     private static final int CONNECT_TIMEOUT_MILLIS = 3_000;
     private static final int READ_TIMEOUT_MILLIS = 7_000;
+    private static final int MAX_RESPONSE_BYTES = 4096;
 
     private static final AtomicInteger THREAD_NUMBER = new AtomicInteger();
     private static final AtomicLong DROPPED_REQUESTS = new AtomicLong();
@@ -101,19 +105,56 @@ final class MiningGpsForwarder {
 
     static void forwardResult(
             Config config, Client client, CacheManager cacheManager, Object decodedResult, String rawData) {
+        forwardResult(config, client, cacheManager, decodedResult, rawData, true);
+    }
+
+    static void forwardResultInline(
+            Config config, Client client, CacheManager cacheManager, Object decodedResult, String rawData) {
+        forwardResult(config, client, cacheManager, decodedResult, rawData, false);
+    }
+
+    static ForwardingResult forwardResultInlineAudited(
+            Config config, Client client, CacheManager cacheManager, Position position, String rawData) {
+        if (client == null || cacheManager == null) {
+            return ForwardingResult.failed(new IllegalStateException("Mining forwarding client is unavailable"));
+        }
+        String url = config.getString(Keys.MINING_FORWARD_URL);
+        if (url == null || url.isBlank()) {
+            return ForwardingResult.failed(new IllegalStateException("Mining forwarding URL is not configured"));
+        }
+        Device device = cacheManager.getObject(Device.class, position.getDeviceId());
+        if (device == null) {
+            return ForwardingResult.failed(new IllegalStateException("Device is unavailable for mining forwarding"));
+        }
+        try {
+            Map<String, Object> payload = buildPayload(position, device, rawData);
+            if (LOGGER.isDebugEnabled()) {
+                LOGGER.debug("Mining GPS forward payload for device {}: {}", device.getUniqueId(), toJson(payload));
+            }
+            return send(client, url, device.getUniqueId(), payload);
+        } catch (RuntimeException error) {
+            LOGGER.warn("Mining GPS forward failed to build payload for device " + device.getUniqueId(), error);
+            return ForwardingResult.failed(error);
+        }
+    }
+
+    private static void forwardResult(
+            Config config, Client client, CacheManager cacheManager, Object decodedResult, String rawData,
+            boolean asynchronous) {
         if (decodedResult instanceof Position position) {
-            forwardPosition(config, client, cacheManager, position, rawData);
+            forwardPosition(config, client, cacheManager, position, rawData, asynchronous);
         } else if (decodedResult instanceof Collection<?> positions) {
             for (Object item : positions) {
                 if (item instanceof Position position) {
-                    forwardPosition(config, client, cacheManager, position, rawData);
+                    forwardPosition(config, client, cacheManager, position, rawData, asynchronous);
                 }
             }
         }
     }
 
     private static void forwardPosition(
-            Config config, Client client, CacheManager cacheManager, Position position, String rawData) {
+            Config config, Client client, CacheManager cacheManager, Position position, String rawData,
+            boolean asynchronous) {
         if (client == null || cacheManager == null) {
             return;
         }
@@ -139,19 +180,24 @@ final class MiningGpsForwarder {
             LOGGER.debug("Mining GPS forward payload for device {}: {}", deviceUniqueId, toJson(payload));
         }
 
-        try {
-            EXECUTOR.execute(() -> send(client, url, deviceUniqueId, payload));
-        } catch (RejectedExecutionException error) {
-            long dropped = DROPPED_REQUESTS.incrementAndGet();
-            if (dropped == 1 || dropped % 1000 == 0) {
-                LOGGER.warn(
-                        "Mining GPS forwarding queue full; dropped {} request(s). activeWorkers={}, queuedRequests={}",
-                        dropped, EXECUTOR.getActiveCount(), EXECUTOR.getQueue().size());
+        if (asynchronous) {
+            try {
+                EXECUTOR.execute(() -> send(client, url, deviceUniqueId, payload));
+            } catch (RejectedExecutionException error) {
+                long dropped = DROPPED_REQUESTS.incrementAndGet();
+                if (dropped == 1 || dropped % 1000 == 0) {
+                    LOGGER.warn(
+                            "Mining GPS forwarding queue full; dropped {} request(s). activeWorkers={}, "
+                                    + "queuedRequests={}",
+                            dropped, EXECUTOR.getActiveCount(), EXECUTOR.getQueue().size());
+                }
             }
+        } else {
+            send(client, url, deviceUniqueId, payload);
         }
     }
 
-    private static void send(
+    private static ForwardingResult send(
             Client client, String url, String deviceUniqueId, Map<String, Object> payload) {
         try (Response response = client.target(url)
                 .property(ClientProperties.CONNECT_TIMEOUT, CONNECT_TIMEOUT_MILLIS)
@@ -160,15 +206,30 @@ final class MiningGpsForwarder {
                 .post(Entity.entity(payload, MediaType.APPLICATION_JSON_TYPE))) {
 
             if (response.getStatusInfo().getFamily() != Response.Status.Family.SUCCESSFUL) {
-                String body = response.hasEntity() ? response.readEntity(String.class) : "";
+                String body = readResponseMessage(response);
                 LOGGER.warn("Mining GPS forward failed with HTTP {} for device {}: {}",
                         response.getStatus(), deviceUniqueId, limit(body, 1000));
+                return ForwardingResult.httpResponse(
+                        response.getStatus(), limit(body.isBlank()
+                                ? response.getStatusInfo().getReasonPhrase() : body, 1000));
             } else {
                 LOGGER.debug("Mining GPS forward succeeded for device {}", deviceUniqueId);
+                return ForwardingResult.httpResponse(
+                        response.getStatus(), response.getStatusInfo().getReasonPhrase());
             }
-        } catch (RuntimeException error) {
+        } catch (IOException | RuntimeException error) {
             LOGGER.warn("Mining GPS forward transport failure for device {}: {}",
                     deviceUniqueId, error.getMessage());
+            return ForwardingResult.failed(error);
+        }
+    }
+
+    static String readResponseMessage(Response response) throws IOException {
+        if (!response.hasEntity()) {
+            return "";
+        }
+        try (InputStream input = response.readEntity(InputStream.class)) {
+            return new String(input.readNBytes(MAX_RESPONSE_BYTES), StandardCharsets.UTF_8);
         }
     }
 

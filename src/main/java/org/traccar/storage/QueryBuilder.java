@@ -100,6 +100,14 @@ public final class QueryBuilder implements AutoCloseable {
         statement.setInt(index + 1, value);
     }
 
+    public void setInteger(int index, Integer value) throws SQLException {
+        if (value == null) {
+            statement.setNull(index + 1, Types.INTEGER);
+        } else {
+            statement.setInt(index + 1, value);
+        }
+    }
+
     public void setLong(int index, long value) throws SQLException {
         setLong(index, value, false);
     }
@@ -163,6 +171,8 @@ public final class QueryBuilder implements AutoCloseable {
                     setBoolean(index, (Boolean) value);
                 } else if (returnType.equals(int.class)) {
                     setInteger(index, (Integer) value);
+                } else if (returnType.equals(Integer.class)) {
+                    setInteger(index, (Integer) value);
                 } else if (returnType.equals(long.class)) {
                     setLong(index, (Long) value, column.endsWith("Id"));
                 } else if (returnType.equals(double.class)) {
@@ -196,6 +206,11 @@ public final class QueryBuilder implements AutoCloseable {
         } else if (parameterType.equals(int.class)) {
             processors.add((object, resultSet) -> {
                 handle.invokeExact(object, (Object) resultSet.getInt(columnIndex));
+            });
+        } else if (parameterType.equals(Integer.class)) {
+            processors.add((object, resultSet) -> {
+                int value = resultSet.getInt(columnIndex);
+                handle.invokeExact(object, (Object) (resultSet.wasNull() ? null : value));
             });
         } else if (parameterType.equals(long.class)) {
             processors.add((object, resultSet) -> {

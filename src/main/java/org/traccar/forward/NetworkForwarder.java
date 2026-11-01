@@ -39,6 +39,7 @@ import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 import java.net.InetSocketAddress;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 
@@ -133,6 +134,34 @@ public class NetworkForwarder {
                 logFailure(future);
             }
         });
+    }
+
+    public CompletableFuture<Void> forwardSharedWithResult(String target, int port, byte[] data) {
+        ForwardKey key = new ForwardKey(target, port);
+        ChannelFuture connectFuture = sharedTcpConnects.get(key);
+        if (connectFuture == null) {
+            connectFuture = tcpBootstrap.connect(target, port);
+            sharedTcpConnects.put(key, connectFuture);
+            ChannelFuture registered = connectFuture;
+            connectFuture.channel().closeFuture().addListener(
+                    future -> sharedTcpConnects.remove(key, registered));
+        }
+        ChannelFuture pending = connectFuture;
+        CompletableFuture<Void> result = new CompletableFuture<>();
+        connectFuture.addListener(future -> {
+            if (future.isSuccess()) {
+                pending.channel().writeAndFlush(Unpooled.wrappedBuffer(data)).addListener(writeFuture -> {
+                    if (writeFuture.isSuccess()) {
+                        result.complete(null);
+                    } else {
+                        result.completeExceptionally(writeFuture.cause());
+                    }
+                });
+            } else {
+                result.completeExceptionally(future.cause());
+            }
+        });
+        return result;
     }
 
     public void disconnect(InetSocketAddress source) {

@@ -34,6 +34,13 @@ import jakarta.inject.Inject;
  * body as text and reuses the exact same field parsing as the TCP variant. The device's
  * configured path does not need to match anything specific here since the whole port is
  * dedicated to this protocol; adjust if the client's firmware expects a particular path.
+ * Successfully persisted positions are routed asynchronously by {@link PacketRouter} using
+ * the device's {@code routingTags} attribute. Use {@code []} for no forwarding,
+ * {@code ["mining"]} or {@code ["evue"]} for a single destination, or
+ * {@code ["mining", "evue"]} for both. The bounded worker pool is configured by
+ * {@code tedi.forward.threads} and {@code tedi.forward.queue}. Forwarding outcomes are
+ * recorded asynchronously in {@code tc_forwarding_log}; failures in that audit path do not
+ * affect packet processing or forwarding.
  */
 public class TediAis140HttpProtocol extends BaseProtocol {
 

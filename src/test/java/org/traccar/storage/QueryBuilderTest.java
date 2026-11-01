@@ -15,6 +15,7 @@ import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class QueryBuilderTest {
@@ -32,6 +33,7 @@ public class QueryBuilderTest {
         private String name;
         private Date fixTime;
         private byte[] data;
+        private Integer optionalCode;
 
         public long getId() { return id; }
         public void setId(long id) { this.id = id; }
@@ -49,6 +51,8 @@ public class QueryBuilderTest {
         public void setFixTime(Date fixTime) { this.fixTime = fixTime; }
         public byte[] getData() { return data; }
         public void setData(byte[] data) { this.data = data; }
+        public Integer getOptionalCode() { return optionalCode; }
+        public void setOptionalCode(Integer optionalCode) { this.optionalCode = optionalCode; }
     }
 
     @BeforeEach
@@ -71,7 +75,8 @@ public class QueryBuilderTest {
                             + "speed DOUBLE,"
                             + "name VARCHAR(255),"
                             + "fixTime TIMESTAMP,"
-                            + "data VARBINARY(255))");
+                            + "data VARBINARY(255),"
+                            + "optionalCode INTEGER)");
         }
     }
 
@@ -166,6 +171,29 @@ public class QueryBuilderTest {
             assertEquals(3, results.size());
             assertEquals("row0", results.get(0).getName());
             assertEquals("row2", results.get(2).getName());
+        }
+    }
+
+    @Test
+    public void setObjectSupportsNullableInteger() throws Exception {
+        TestEntity empty = new TestEntity();
+        TestEntity populated = new TestEntity();
+        populated.setOptionalCode(200);
+        for (TestEntity entity : List.of(empty, populated)) {
+            try (QueryBuilder insert = QueryBuilder.create(config, dataSource, objectMapper,
+                    "INSERT INTO test_entity(optionalCode) VALUES (?)", true)) {
+                insert.setObject(entity, List.of("optionalCode"));
+                insert.executeUpdate();
+            }
+        }
+
+        try (QueryBuilder query = QueryBuilder.create(
+                config, dataSource, objectMapper, "SELECT optionalCode FROM test_entity ORDER BY id");
+             Stream<TestEntity> stream = query.executeQueryStreamed(TestEntity.class, "H2")) {
+            List<TestEntity> results = stream.toList();
+            assertEquals(2, results.size());
+            assertNull(results.get(0).getOptionalCode());
+            assertEquals(200, results.get(1).getOptionalCode());
         }
     }
 

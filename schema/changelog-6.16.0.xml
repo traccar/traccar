@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+  xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+                      http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.4.xsd"
+  logicalFilePath="changelog-6.16.0">
+
+  <changeSet author="author" id="changelog-6.16.0">
+    <createTable tableName="tc_forwarding_log">
+      <column name="id" type="BIGINT" autoIncrement="true">
+        <constraints primaryKey="true" nullable="false" />
+      </column>
+      <column name="positionid" type="BIGINT">
+        <constraints nullable="false" />
+      </column>
+      <column name="deviceid" type="BIGINT">
+        <constraints nullable="false" />
+      </column>
+      <column name="destination" type="VARCHAR(50)">
+        <constraints nullable="false" />
+      </column>
+      <column name="requesttime" type="TIMESTAMP" />
+      <column name="responsetime" type="TIMESTAMP" />
+      <column name="status" type="VARCHAR(30)">
+        <constraints nullable="false" />
+      </column>
+      <column name="responsecode" type="INT" />
+      <column name="responsemessage" type="TEXT" />
+      <column name="errormessage" type="TEXT" />
+      <column name="created" type="TIMESTAMP" defaultValueComputed="CURRENT_TIMESTAMP">
+        <constraints nullable="false" />
+      </column>
+    </createTable>
+
+    <createIndex tableName="tc_forwarding_log" indexName="idx_forwarding_log_positionid">
+      <column name="positionid" />
+    </createIndex>
+    <createIndex tableName="tc_forwarding_log" indexName="idx_forwarding_log_deviceid">
+      <column name="deviceid" />
+    </createIndex>
+    <createIndex tableName="tc_forwarding_log" indexName="idx_forwarding_log_destination">
+      <column name="destination" />
+    </createIndex>
+    <createIndex tableName="tc_forwarding_log" indexName="idx_forwarding_log_created">
+      <column name="created" />
+    </createIndex>
+  </changeSet>
+
+</databaseChangeLog>
