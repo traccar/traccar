@@ -40,7 +40,8 @@ import jakarta.inject.Inject;
  * {@code ["mining", "evue"]} for both. The bounded worker pool is configured by
  * {@code tedi.forward.threads} and {@code tedi.forward.queue}. Forwarding outcomes are
  * recorded asynchronously in {@code tc_forwarding_log}; failures in that audit path do not
- * affect packet processing or forwarding.
+ * affect packet processing or forwarding. Position packets with latitude and longitude both
+ * equal to zero are logged and ignored after the HTTP acknowledgement.
  */
 public class TediAis140HttpProtocol extends BaseProtocol {
 

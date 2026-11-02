@@ -56,8 +56,7 @@ public class TediAis140HttpProtocolDecoder extends BaseHttpProtocolDecoder {
 
     @Override
     public void channelRead(ChannelHandlerContext context, Object message) throws Exception {
-        if (STANDARD_PROTOCOL_NAME.equals(getProtocolName())
-                && message instanceof NetworkMessage networkMessage
+        if (message instanceof NetworkMessage networkMessage
                 && networkMessage.getMessage() instanceof FullHttpRequest request) {
             FullHttpRequest retainedRequest = request.retainedDuplicate();
             SocketAddress remoteAddress = networkMessage.getRemoteAddress();
@@ -105,10 +104,9 @@ public class TediAis140HttpProtocolDecoder extends BaseHttpProtocolDecoder {
             result = null;
         }
 
+        result = Ais140PositionFilter.filter(result, getProtocolName());
         if (dynamicForwarding) {
             TediAis140ForwardingContext.attach(result, rawData);
-        } else {
-            sendResponse(channel, result != null ? HttpResponseStatus.OK : HttpResponseStatus.BAD_REQUEST);
         }
 
         return result;

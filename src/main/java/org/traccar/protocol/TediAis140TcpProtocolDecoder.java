@@ -42,10 +42,11 @@ public class TediAis140TcpProtocolDecoder extends BaseProtocolDecoder {
 
         String sentence = (String) msg;
 
-        return TediAis140MessageDecoder.decode(
+        Object result = TediAis140MessageDecoder.decode(
                 getProtocolName(),
                 imei -> getDeviceSession(channel, remoteAddress, imei),
                 sentence);
+        return Ais140PositionFilter.filter(result, getProtocolName());
     }
 
 }

@@ -22,7 +22,7 @@ public class TediAis140TcpProtocolDecoderTest extends ProtocolTest {
                 + "404,45,1A2B,12345678,1A2A,22,1A29,20,1A28,18,1A27,16,1010,01,000321,0000,*"));
 
         // GENERAL DATA STRING (3-fields-per-neighbour variant, as shown in the spec document)
-        verifyPosition(decoder, text(
+        verifyNull(decoder, text(
                 "$,10,TEDI,1.1.2,NR,01,L,869247045236301,kl23m212,0,23112020,154924,"
                 + "0.0,N,0.0,E,0,0,0,0,0,0,VODAFONE,0,1,14.0,4.1,0,31,404,84,C775,5510,5664,"
                 + "C775,31,563D,C775,31,556B,C775,31,5DE4,C792,31,0000,00,002185,0033,*"));
@@ -50,6 +50,15 @@ public class TediAis140TcpProtocolDecoderTest extends ProtocolTest {
 
         // malformed / unrecognised input should not throw, just be ignored
         verifyNull(decoder, text("garbage"));
+    }
+
+    @Test
+    public void testMiningVariantDropsPacketWithZeroCoordinates() throws Exception {
+        var decoder = inject(new TediAis140MiningTcpProtocolDecoder(null));
+        verifyNull(decoder, text(
+                "$,10,TEDI,1.1.2,NR,01,L,869247045236301,kl23m212,0,23112020,154924,"
+                        + "0.0,N,0.0,E,0,0,0,0,0,0,VODAFONE,0,1,14.0,4.1,0,31,404,84,C775,5510,5664,"
+                        + "C775,31,563D,C775,31,556B,C775,31,5DE4,C792,31,0000,00,002185,0033,*"));
     }
 
 }

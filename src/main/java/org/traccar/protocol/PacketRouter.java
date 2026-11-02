@@ -32,6 +32,7 @@ import org.traccar.storage.ForwardingLogStorage;
 
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.Date;
 import java.util.List;
@@ -193,7 +194,15 @@ public class PacketRouter implements LifecycleObject {
         if (configuredTags == null) {
             return;
         }
-        if (!(configuredTags instanceof Collection<?> tags)) {
+        Iterable<?> tags;
+        if (configuredTags instanceof String routingTags) {
+            if (routingTags.isBlank()) {
+                return;
+            }
+            tags = Arrays.asList(routingTags.split(",", -1));
+        } else if (configuredTags instanceof Collection<?> collection) {
+            tags = collection;
+        } else {
             LOGGER.warn("Ignoring invalid routingTags for device {}", position.getDeviceId());
             return;
         }
@@ -205,6 +214,9 @@ public class PacketRouter implements LifecycleObject {
                 continue;
             }
             String normalizedTag = tag.trim().toLowerCase(Locale.ROOT);
+            if (normalizedTag.isEmpty()) {
+                continue;
+            }
             if (forwarders.containsKey(normalizedTag)) {
                 if (!destinations.contains(normalizedTag)) {
                     destinations.add(normalizedTag);
@@ -213,6 +225,8 @@ public class PacketRouter implements LifecycleObject {
                 LOGGER.warn("Ignoring unknown forwarding tag '{}' for device {}", tag, position.getDeviceId());
             }
         }
+        prioritizeDestination(destinations, "mining", true);
+        prioritizeDestination(destinations, "evue", false);
         if (destinations.isEmpty()) {
             return;
         }
@@ -240,6 +254,16 @@ public class PacketRouter implements LifecycleObject {
                 LOGGER.warn(
                         "TEDI forwarding queue full or stopped; dropped {} task(s), activeWorkers={}, queuedTasks={}",
                         droppedCount, executor.getActiveCount(), executor.getQueue().size());
+            }
+        }
+    }
+
+    private static void prioritizeDestination(List<String> destinations, String destination, boolean first) {
+        if (destinations.remove(destination)) {
+            if (first) {
+                destinations.add(0, destination);
+            } else {
+                destinations.add(destination);
             }
         }
     }

@@ -279,7 +279,7 @@ public class ItsProtocolDecoder extends BaseProtocolDecoder {
             position.setSpeed(UnitsConverter.knotsFromKph(parser.nextDouble()));
         }
 
-        return position;
+        return Ais140PositionFilter.filter(position, getProtocolName());
     }
 
 }

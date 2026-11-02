@@ -8,6 +8,7 @@ import org.traccar.session.cache.CacheManager;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -97,6 +98,43 @@ public class PacketRouterTest {
     }
 
     @Test
+    public void testCommaSeparatedRoutingTagCombinations() throws Exception {
+        CacheManager cacheManager = mock(CacheManager.class);
+        Device device = deviceWithTags("");
+        when(cacheManager.getObject(eq(Device.class), eq(1L))).thenReturn(device);
+        List<String> destinations = new CopyOnWriteArrayList<>();
+        CountDownLatch forwarded = new CountDownLatch(6);
+        PacketRouter router = new PacketRouter(cacheManager, 1, 8, Map.of(
+                "mining", packet -> {
+                    destinations.add("mining");
+                    forwarded.countDown();
+                },
+                "evue", packet -> {
+                    destinations.add("evue");
+                    forwarded.countDown();
+                }));
+
+        try {
+            router.submit(position(), new byte[0]);
+            device.getAttributes().put("routingTags", "   ");
+            router.submit(position(), new byte[0]);
+            device.getAttributes().put("routingTags", "mining");
+            router.submit(position(), new byte[0]);
+            device.getAttributes().put("routingTags", "evue");
+            router.submit(position(), new byte[0]);
+            device.getAttributes().put("routingTags", "mining,evue");
+            router.submit(position(), new byte[0]);
+            device.getAttributes().put("routingTags", " evue, mining ");
+            router.submit(position(), new byte[0]);
+
+            assertTrue(forwarded.await(5, TimeUnit.SECONDS));
+            assertEquals(List.of("mining", "evue", "mining", "evue", "mining", "evue"), destinations);
+        } finally {
+            router.stop();
+        }
+    }
+
+    @Test
     public void testMalformedTagsAreIgnored() {
         CacheManager cacheManager = mock(CacheManager.class);
         Device device = deviceWithTags(List.of(1, true));
@@ -107,7 +145,7 @@ public class PacketRouterTest {
                 }));
         try {
             router.submit(position(), new byte[0]);
-            device.getAttributes().put("routingTags", "mining");
+            device.getAttributes().put("routingTags", 123);
             router.submit(position(), new byte[0]);
             assertEquals(0, router.getQueueSize());
         } finally {

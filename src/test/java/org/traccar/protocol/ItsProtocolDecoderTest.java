@@ -65,8 +65,12 @@ public class ItsProtocolDecoderTest extends ProtocolTest {
                 "$Header,iTriangle,1_37T02B0164MAIS,BR,6,L,861693034634154,KA01I2000,1,09112017,160702,12.976593,N,77.549782,E,25.1,344,15,911.0,1.04,0.68,Airtel,1,1,11.8,3.8,1,C,24,404,45,61b4,9ad9,31,9adb,61b4,35,ffff,0000,33,ffff,0000,31,ffff,0000,0001,00,000014,0.0,0.1,4,()*1E"));
 
         verifyAttribute(decoder, text(
-                "$EPB,EMR,869867036066035,NM,03042019,192008,V,000.00000000,N,000.00000000,E,0000000000.0,0000.0,00.000,G,,0,404,22,ECFB,36EF*226F7BD1"),
+                "$EPB,EMR,869867036066035,NM,03042019,192008,V,28.359959,N,076.927566,E,0000000000.0,0000.0,00.000,G,,0,404,22,ECFB,36EF*226F7BD1"),
                 Position.KEY_ALARM, Position.ALARM_SOS);
+
+        verifyNull(decoder, text(
+                "$EPB,EMR,869867036066035,NM,03042019,192008,V,000.00000000,N,000.00000000,E,"
+                        + "0000000000.0,0000.0,00.000,G,,0,404,22,ECFB,36EF*226F7BD1"));
 
         verifyPosition(decoder, text(
                 "$,CP,ATL,1.4D3_AIS140_1.0,EA,10,H,868728037717441,,1,31032019,140054,28.533699,N,77.269020,E,0.0,188.00,14,76.0,1.3,0.0,Idea,0,1,12.7,3.9,1,O,22,404,11,69,979c,fc1,69,18,fbf,69,15,e36e,69,14,ba2f,3ff,13,0111,00,249404,"));
@@ -101,13 +105,13 @@ public class ItsProtocolDecoderTest extends ProtocolTest {
         verifyNull(decoder, text(
                 "$,02,XYZ123,0.0.1,861359034137271,100,30,00.0,00005,00600,1000,01,00.1,00.0,"));
 
-        verifyPosition(decoder, text(
+        verifyNull(decoder, text(
                 "$,EPB,EMR,861359034100626,SP,00,00,0000,00,00,00,V,000.000000,N,000.000000,E,000.0,000.0,000.00,N,MH12AB1234,0000000000000,d34679e1,"));
 
-        verifyPosition(decoder, text(
+        verifyNull(decoder, text(
                 "$,03,XYZ123,0.0.1,TA,16,L,861359034137271,MH12AB1234,0,00,00,0000,00,00,00,000.000000,N,000.000000,E,000.0,000.00,00,000.0,00.00,00.00,IDEAIN,1,1,00.0,4.0,1,O,16,404,22,2797,11b7,11b9,2797,-087,11b8,2797,-093,11b4,2797,-106,0000,0000,0000,1000,01,000032,8173e058,"));
 
-        verifyPosition(decoder, text(
+        verifyNull(decoder, text(
                 "$,04,XYZ123,0.0.1,BR,06,L,861359034137271,MH12AB1234,0,00,00,0000,00,00,00,000.000000,N,000.000000,E,000.0,000.00,00,000.0,00.00,00.00,IDEAIN,1,1,00.0,3.8,1,O,17,404,22,2797,11b7,11b9,2797,-093,11b8,2797,-098,0000,0000,0000,0000,0000,0000,1000,00,000006,abd26284,"));
 
         verifyNull(decoder, text(
@@ -128,6 +132,14 @@ public class ItsProtocolDecoderTest extends ProtocolTest {
         verifyNull(decoder, text(
                 "$Header,nliven,KA01I2000,861693034634154,1_37T02B0164MAIS,AIS140,12.976545,N,77.549759,E*50"));
 
+    }
+
+    @Test
+    public void testMiningVariantDropsPacketWithZeroCoordinates() throws Exception {
+        var decoder = inject(new ItsMiningProtocolDecoder(null));
+        verifyNull(decoder, text(
+                "$,EPB,EMR,869867036066035,NM,03042019,192008,V,000.00000000,N,000.00000000,E,"
+                        + "0000000000.0,0000.0,00.000,G,,0,404,22,ECFB,36EF*226F7BD1"));
     }
 
 }
