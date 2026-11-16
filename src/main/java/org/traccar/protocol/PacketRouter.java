@@ -41,6 +41,7 @@ import java.util.Map;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.RejectedExecutionHandler;
 import java.util.concurrent.ThreadFactory;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
@@ -83,6 +84,7 @@ public class PacketRouter implements LifecycleObject {
     private final Map<String, DestinationMetrics> destinationMetrics;
     private final ThreadPoolExecutor executor;
     private final AtomicLong dropped = new AtomicLong();
+    private final AtomicLong backpressured = new AtomicLong();
     private final Object pendingResultsLock = new Object();
     private int pendingResults;
     private volatile boolean stopped;
@@ -166,8 +168,24 @@ public class PacketRouter implements LifecycleObject {
                 TimeUnit.MILLISECONDS,
                 new ArrayBlockingQueue<>(queueCapacity),
                 threadFactory,
-                new ThreadPoolExecutor.AbortPolicy());
+                createBackpressurePolicy());
         LOGGER.info("TEDI packet forwarding workers ready: workers={}, queueCapacity={}", workerCount, queueCapacity);
+    }
+
+    private RejectedExecutionHandler createBackpressurePolicy() {
+        return (task, rejectedExecutor) -> {
+            if (rejectedExecutor.isShutdown()) {
+                throw new RejectedExecutionException("TEDI packet forwarding is stopped");
+            }
+            long backpressuredCount = backpressured.incrementAndGet();
+            if (backpressuredCount == 1 || backpressuredCount % 1000 == 0) {
+                LOGGER.warn(
+                        "TEDI forwarding queue full; applying backpressure on submitting thread, "
+                                + "backpressuredTasks={}, activeWorkers={}, queuedTasks={}",
+                        backpressuredCount, rejectedExecutor.getActiveCount(), rejectedExecutor.getQueue().size());
+            }
+            task.run();
+        };
     }
 
     @Override

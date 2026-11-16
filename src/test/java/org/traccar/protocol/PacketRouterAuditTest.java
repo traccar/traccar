@@ -12,6 +12,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -55,31 +56,42 @@ public class PacketRouterAuditTest {
     }
 
     @Test
-    public void testRejectedQueueAttemptIsAuditedWithoutBlocking() throws Exception {
+    public void testQueueSaturationAppliesBackpressureAndAuditsAllTasks() throws Exception {
         CacheManager cacheManager = mock(CacheManager.class);
         when(cacheManager.getObject(eq(Device.class), eq(10L))).thenReturn(device(List.of("mining")));
         List<ForwardingLog> logs = new CopyOnWriteArrayList<>();
+        CountDownLatch audited = new CountDownLatch(3);
         CountDownLatch workerEntered = new CountDownLatch(1);
         CountDownLatch releaseWorker = new CountDownLatch(1);
+        AtomicInteger attempts = new AtomicInteger();
         PacketRouter router = new PacketRouter(cacheManager, 1, 1, Map.of(
                 "mining", packet -> {
-                    workerEntered.countDown();
-                    try {
-                        assertTrue(releaseWorker.await(5, TimeUnit.SECONDS));
-                    } catch (InterruptedException error) {
-                        Thread.currentThread().interrupt();
+                    if (attempts.incrementAndGet() == 1) {
+                        workerEntered.countDown();
+                        try {
+                            assertTrue(releaseWorker.await(5, TimeUnit.SECONDS));
+                        } catch (InterruptedException error) {
+                            Thread.currentThread().interrupt();
+                            throw new IllegalStateException(error);
+                        }
                     }
-                }), logs::add);
+                }), entry -> {
+                    logs.add(entry);
+                    audited.countDown();
+                });
 
         try {
             router.submit(position(), new byte[0]);
             assertTrue(workerEntered.await(5, TimeUnit.SECONDS));
             router.submit(position(), new byte[0]);
             router.submit(position(), new byte[0]);
-            assertEquals(1, router.getDroppedTasks());
-            assertEquals(1, logs.size());
-            assertEquals("QUEUE_DROPPED", logs.getFirst().getStatus());
-            assertEquals(123, logs.getFirst().getPositionId());
+            assertEquals(0, router.getDroppedTasks());
+            assertEquals(1, router.getQueueSize());
+            releaseWorker.countDown();
+            assertTrue(audited.await(5, TimeUnit.SECONDS));
+            assertEquals(3, logs.size());
+            assertTrue(logs.stream().allMatch(entry -> "SUCCESS".equals(entry.getStatus())));
+            assertTrue(logs.stream().allMatch(entry -> entry.getPositionId() == 123));
         } finally {
             releaseWorker.countDown();
             router.stop();

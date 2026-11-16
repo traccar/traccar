@@ -40,8 +40,10 @@ import jakarta.inject.Inject;
  * {@code ["mining", "evue"]} for both. The bounded worker pool is configured by
  * {@code tedi.forward.threads} and {@code tedi.forward.queue}. Forwarding outcomes are
  * recorded asynchronously in {@code tc_forwarding_log}; failures in that audit path do not
- * affect packet processing or forwarding. Position packets with latitude and longitude both
- * equal to zero are logged and ignored after the HTTP acknowledgement.
+ * affect packet processing or forwarding. When the forwarding queue is full, packet processing
+ * applies backpressure by running the forwarding task on the submitting thread instead of
+ * dropping it. Position packets with latitude and longitude both equal to zero are logged and
+ * ignored after the HTTP acknowledgement.
  */
 public class TediAis140HttpProtocol extends BaseProtocol {
 

@@ -197,19 +197,25 @@ public class PacketRouterTest {
     }
 
     @Test
-    public void testQueueIsBoundedAndDropsOverflow() throws Exception {
+    public void testQueueIsBoundedAndAppliesBackpressureOnOverflow() throws Exception {
         CacheManager cacheManager = mock(CacheManager.class);
         when(cacheManager.getObject(eq(Device.class), eq(1L))).thenReturn(deviceWithTags(List.of("mining")));
         CountDownLatch workerEntered = new CountDownLatch(1);
         CountDownLatch releaseWorker = new CountDownLatch(1);
+        CountDownLatch forwarded = new CountDownLatch(3);
+        AtomicInteger attempts = new AtomicInteger();
         PacketRouter router = new PacketRouter(cacheManager, 1, 1, Map.of(
                 "mining", packet -> {
-                    workerEntered.countDown();
-                    try {
-                        assertTrue(releaseWorker.await(5, TimeUnit.SECONDS));
-                    } catch (InterruptedException error) {
-                        Thread.currentThread().interrupt();
+                    if (attempts.incrementAndGet() == 1) {
+                        workerEntered.countDown();
+                        try {
+                            assertTrue(releaseWorker.await(5, TimeUnit.SECONDS));
+                        } catch (InterruptedException error) {
+                            Thread.currentThread().interrupt();
+                            throw new IllegalStateException(error);
+                        }
                     }
+                    forwarded.countDown();
                 }));
 
         try {
@@ -218,7 +224,13 @@ public class PacketRouterTest {
             router.submit(position(), new byte[0]);
             router.submit(position(), new byte[0]);
             assertEquals(1, router.getQueueSize());
-            assertEquals(1, router.getDroppedTasks());
+            assertEquals(2, forwarded.getCount());
+            assertEquals(0, router.getDroppedTasks());
+            releaseWorker.countDown();
+            assertTrue(forwarded.await(5, TimeUnit.SECONDS));
+            awaitSubmitted(router, "mining", 3);
+            assertEquals(3, router.getSubmittedTasks("mining"));
+            assertEquals(0, router.getDroppedTasks());
         } finally {
             releaseWorker.countDown();
             router.stop();

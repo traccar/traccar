@@ -48,7 +48,8 @@ public class PacketRouterStressTest {
 
         assertEquals(0, router.getQueueSize());
         assertEquals(router.getSubmittedTasks("mining"), completed.get());
-        assertEquals(iterations, router.getSubmittedTasks("mining") + router.getDroppedTasks());
+        assertEquals(iterations, router.getSubmittedTasks("mining"));
+        assertEquals(0, router.getDroppedTasks());
         assertEquals(0, router.getActiveWorkers());
     }
 }
