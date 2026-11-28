@@ -1750,8 +1750,8 @@ public final class Keys {
             List.of(KeyType.CONFIG, KeyType.DEVICE));
 
     /**
-     * Filter records with fix time in the future. The value is specified in seconds. Records that have fix time more
-     * than the specified number of seconds later than current server time would be filtered out.
+     * Filter records with fix or device time in the future. The value is specified in seconds. Records that have fix
+     * or device time more than the specified number of seconds later than current server time would be filtered out.
      */
     public static final ConfigKey<Long> FILTER_FUTURE = new LongConfigKey(
             "filter.future",
@@ -1759,8 +1759,8 @@ public final class Keys {
             86400L);
 
     /**
-     * Filter records with fix time in the past. The value is specified in seconds. Records that have fix time more
-     * than the specified number of seconds before current server time would be filtered out.
+     * Filter records with fix or device time in the past. The value is specified in seconds. Records that have fix
+     * or device time more than the specified number of seconds before current server time would be filtered out.
      */
     public static final ConfigKey<Long> FILTER_PAST = new LongConfigKey(
             "filter.past",

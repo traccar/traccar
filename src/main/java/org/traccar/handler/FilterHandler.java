@@ -78,14 +78,20 @@ public class FilterHandler extends BasePositionHandler {
 
     private boolean filterFuture(Position position) {
         Long filterFuture = AttributeUtil.lookup(cacheManager, Keys.FILTER_FUTURE, position.getDeviceId());
-        return filterFuture != null && filterFuture > 0
-                && position.getFixTime().getTime() > System.currentTimeMillis() + filterFuture * 1000;
+        if (filterFuture != null && filterFuture > 0) {
+            long limit = System.currentTimeMillis() + filterFuture * 1000;
+            return position.getFixTime().getTime() > limit || position.getDeviceTime().getTime() > limit;
+        }
+        return false;
     }
 
     private boolean filterPast(Position position) {
         Long filterPast = AttributeUtil.lookup(cacheManager, Keys.FILTER_PAST, position.getDeviceId());
-        return filterPast != null && filterPast > 0
-                && position.getFixTime().getTime() < System.currentTimeMillis() - filterPast * 1000;
+        if (filterPast != null && filterPast > 0) {
+            long limit = System.currentTimeMillis() - filterPast * 1000;
+            return position.getFixTime().getTime() < limit || position.getDeviceTime().getTime() < limit;
+        }
+        return false;
     }
 
     private boolean filterAccuracy(Position position) {
