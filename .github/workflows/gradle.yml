@@ -17,3 +17,23 @@ jobs:
         java-version: 21
         cache: gradle
     - run: ./gradlew build --no-daemon --stacktrace
+    - uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: coverage-report
+        path: build/reports/jacoco/test/html
+
+  security:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v6
+    - uses: actions/setup-java@v5
+      with:
+        distribution: temurin
+        java-version: 21
+        cache: gradle
+    - uses: snyk/actions/setup@master
+    - run: snyk test --severity-threshold=high
+      env:
+        SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+      continue-on-error: true   # remove after Lo's migration, so new high CVEs fail the build
