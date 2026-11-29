@@ -17,6 +17,8 @@
 package org.traccar.api.resource;
 
 import org.traccar.api.SimpleObjectResource;
+import org.traccar.config.Config;
+import org.traccar.config.Keys;
 import org.traccar.helper.LogAction;
 import org.traccar.model.Event;
 import org.traccar.model.Position;
@@ -66,6 +68,9 @@ public class ReportResource extends SimpleObjectResource<Report> {
     private static final String EXCEL = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
     @Inject
+    private Config config;
+
+    @Inject
     private CombinedReportProvider combinedReportProvider;
 
     @Inject
@@ -103,6 +108,9 @@ public class ReportResource extends SimpleObjectResource<Report> {
     }
 
     private Response executeReport(long userId, boolean mail, ReportExecutor executor) {
+        if (!config.getBoolean(Keys.REPORT_EXCEL_ENABLED)) {
+            throw new SecurityException("Excel reports are disabled");
+        }
         if (mail) {
             reportMailer.sendAsync(userId, executor);
             return Response.noContent().build();

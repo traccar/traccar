@@ -1597,6 +1597,13 @@ public final class Keys {
             List.of(KeyType.CONFIG));
 
     /**
+     * Enable server-side Excel report generation for downloads and email attachments. Disabled by default.
+     */
+    public static final ConfigKey<Boolean> REPORT_EXCEL_ENABLED = new BooleanConfigKey(
+            "report.excel.enabled",
+            List.of(KeyType.CONFIG));
+
+    /**
      * Maximum time period for reports in seconds. Can be useful to prevent users from requesting unreasonably long
      * reports. By default, there is no limit.
      */
