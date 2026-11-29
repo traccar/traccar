@@ -20,6 +20,7 @@ import io.netty.channel.Channel;
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.handler.codec.CorruptedFrameException;
 import org.traccar.BaseFrameDecoder;
+import org.traccar.BaseProtocol;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Set;
@@ -31,6 +32,10 @@ public class Gl200FrameDecoder extends BaseFrameDecoder {
 
     private static final Set<String> BINARY_HEADERS = Set.of(
             "+RSP", "+BSP", "+EVT", "+BVT", "+INF", "+BNF", "+HBD", "+CRD", "+BRD", "+LGN");
+
+    public Gl200FrameDecoder() {
+        super(BaseProtocol.MAX_FRAME_LENGTH_LARGE);
+    }
 
     public static boolean isBinary(ByteBuf buf) {
         if (buf.getByte(buf.readerIndex() + 1) == 0) {
