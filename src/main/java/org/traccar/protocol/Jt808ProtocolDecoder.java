@@ -1032,9 +1032,13 @@ public class Jt808ProtocolDecoder extends BaseProtocolDecoder {
                     }
                     break;
                 case 0xE3:
-                    buf.readUnsignedByte(); // reserved
-                    position.set(Position.KEY_BATTERY_LEVEL, buf.readUnsignedByte());
-                    position.set(Position.KEY_BATTERY, buf.readUnsignedShort() / 100.0);
+                    if (length >= 4) {
+                        buf.readUnsignedByte(); // reserved
+                        position.set(Position.KEY_BATTERY_LEVEL, buf.readUnsignedByte());
+                        position.set(Position.KEY_BATTERY, buf.readUnsignedShort() / 100.0);
+                    } else if (length == 1 && buf.readUnsignedByte() == 1) {
+                        position.addAlarm(Position.ALARM_LOW_BATTERY);
+                    }
                     break;
                 case 0xE4:
                     if (buf.readUnsignedByte() == 0) {
@@ -1372,10 +1376,12 @@ public class Jt808ProtocolDecoder extends BaseProtocolDecoder {
                     break;
                 case 0xEC:
                 case 0xF4:
-                    while (buf.readerIndex() < endIndex) {
-                        String mac = ByteBufUtil.hexDump(buf.readSlice(6)).replaceAll("(..)", "$1:");
-                        network.addWifiAccessPoint(WifiAccessPoint.from(
-                                mac.substring(0, mac.length() - 1), buf.readByte()));
+                    if (length % 7 == 0) {
+                        while (buf.readerIndex() < endIndex) {
+                            String mac = ByteBufUtil.hexDump(buf.readSlice(6)).replaceAll("(..)", "$1:");
+                            network.addWifiAccessPoint(WifiAccessPoint.from(
+                                    mac.substring(0, mac.length() - 1), buf.readByte()));
+                        }
                     }
                     break;
                 case 0xF5:
