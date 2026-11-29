@@ -64,6 +64,7 @@ import java.io.OutputStream;
 import java.time.Duration;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Date;
 import java.util.Deque;
 import java.util.HashMap;
@@ -99,6 +100,25 @@ public class ReportUtils {
                             new Condition.Permission(User.class, userId, clazz))));
         } catch (StorageException e) {
             return null;
+        }
+    }
+
+    public void geocodeReport(Collection<? extends BaseReportItem> items) {
+        if (geocoder == null || !config.getBoolean(Keys.GEOCODER_ON_REQUEST)
+                || items.size() > config.getInteger(Keys.REPORT_GEOCODER_LIMIT)) {
+            return;
+        }
+        for (BaseReportItem item : items) {
+            if (item instanceof TripReportItem trip) {
+                if (trip.getStartAddress() == null) {
+                    trip.setStartAddress(geocoder.getAddress(trip.getStartLat(), trip.getStartLon(), null));
+                }
+                if (trip.getEndAddress() == null) {
+                    trip.setEndAddress(geocoder.getAddress(trip.getEndLat(), trip.getEndLon(), null));
+                }
+            } else if (item instanceof StopReportItem stop && stop.getAddress() == null) {
+                stop.setAddress(geocoder.getAddress(stop.getLatitude(), stop.getLongitude(), null));
+            }
         }
     }
 
@@ -214,21 +234,13 @@ public class ReportUtils {
         trip.setStartLat(startTrip.getLatitude());
         trip.setStartLon(startTrip.getLongitude());
         trip.setStartTime(startTrip.getFixTime());
-        String startAddress = startTrip.getAddress();
-        if (startAddress == null && geocoder != null && config.getBoolean(Keys.GEOCODER_ON_REQUEST)) {
-            startAddress = geocoder.getAddress(startTrip.getLatitude(), startTrip.getLongitude(), null);
-        }
-        trip.setStartAddress(startAddress);
+        trip.setStartAddress(startTrip.getAddress());
 
         trip.setEndPositionId(endTrip.getId());
         trip.setEndLat(endTrip.getLatitude());
         trip.setEndLon(endTrip.getLongitude());
         trip.setEndTime(endTrip.getFixTime());
-        String endAddress = endTrip.getAddress();
-        if (endAddress == null && geocoder != null && config.getBoolean(Keys.GEOCODER_ON_REQUEST)) {
-            endAddress = geocoder.getAddress(endTrip.getLatitude(), endTrip.getLongitude(), null);
-        }
-        trip.setEndAddress(endAddress);
+        trip.setEndAddress(endTrip.getAddress());
 
         trip.setDistance(PositionUtil.calculateDistance(startTrip, endTrip, !ignoreOdometer));
         trip.setDuration(tripDuration);
@@ -268,11 +280,7 @@ public class ReportUtils {
         stop.setLatitude(startStop.getLatitude());
         stop.setLongitude(startStop.getLongitude());
         stop.setStartTime(startStop.getFixTime());
-        String address = startStop.getAddress();
-        if (address == null && geocoder != null && config.getBoolean(Keys.GEOCODER_ON_REQUEST)) {
-            address = geocoder.getAddress(stop.getLatitude(), stop.getLongitude(), null);
-        }
-        stop.setAddress(address);
+        stop.setAddress(startStop.getAddress());
 
         stop.setEndTime(endStop.getFixTime());
 

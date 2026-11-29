@@ -64,6 +64,7 @@ public class StopsReportProvider {
         for (Device device: DeviceUtil.getAccessibleDevices(storage, userId, deviceIds, groupIds)) {
             result.addAll(reportUtils.detectTripsAndStops(device, from, to, StopReportItem.class));
         }
+        reportUtils.geocodeReport(result);
         return result;
     }
 
@@ -72,10 +73,12 @@ public class StopsReportProvider {
             Date from, Date to) throws StorageException, IOException {
         reportUtils.checkPeriodLimit(from, to);
 
+        ArrayList<StopReportItem> result = new ArrayList<>();
         ArrayList<DeviceReportSection> devicesStops = new ArrayList<>();
         ArrayList<String> sheetNames = new ArrayList<>();
         for (Device device: DeviceUtil.getAccessibleDevices(storage, userId, deviceIds, groupIds)) {
             Collection<StopReportItem> stops = reportUtils.detectTripsAndStops(device, from, to, StopReportItem.class);
+            result.addAll(stops);
             DeviceReportSection deviceStops = new DeviceReportSection();
             deviceStops.setDeviceName(device.getName());
             sheetNames.add(WorkbookUtil.createSafeSheetName(deviceStops.getDeviceName()));
@@ -89,6 +92,8 @@ public class StopsReportProvider {
             deviceStops.setObjects(stops);
             devicesStops.add(deviceStops);
         }
+
+        reportUtils.geocodeReport(result);
 
         File file = Paths.get(config.getString(Keys.TEMPLATES_ROOT), "export", "stops.xlsx").toFile();
         try (InputStream inputStream = new FileInputStream(file)) {

@@ -64,6 +64,7 @@ public class TripsReportProvider {
         for (Device device: DeviceUtil.getAccessibleDevices(storage, userId, deviceIds, groupIds)) {
             result.addAll(reportUtils.detectTripsAndStops(device, from, to, TripReportItem.class));
         }
+        reportUtils.geocodeReport(result);
         return result;
     }
 
@@ -72,10 +73,12 @@ public class TripsReportProvider {
             Date from, Date to) throws StorageException, IOException {
         reportUtils.checkPeriodLimit(from, to);
 
+        ArrayList<TripReportItem> result = new ArrayList<>();
         ArrayList<DeviceReportSection> devicesTrips = new ArrayList<>();
         ArrayList<String> sheetNames = new ArrayList<>();
         for (Device device: DeviceUtil.getAccessibleDevices(storage, userId, deviceIds, groupIds)) {
             Collection<TripReportItem> trips = reportUtils.detectTripsAndStops(device, from, to, TripReportItem.class);
+            result.addAll(trips);
             DeviceReportSection deviceTrips = new DeviceReportSection();
             deviceTrips.setDeviceName(device.getName());
             sheetNames.add(WorkbookUtil.createSafeSheetName(deviceTrips.getDeviceName()));
@@ -89,6 +92,8 @@ public class TripsReportProvider {
             deviceTrips.setObjects(trips);
             devicesTrips.add(deviceTrips);
         }
+
+        reportUtils.geocodeReport(result);
 
         File file = Paths.get(config.getString(Keys.TEMPLATES_ROOT), "export", "trips.xlsx").toFile();
         try (InputStream inputStream = new FileInputStream(file)) {

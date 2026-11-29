@@ -1614,6 +1614,15 @@ public final class Keys {
             50000);
 
     /**
+     * Maximum number of rows in a trips or stops report for on-demand geocoding, across all devices.
+     * Larger reports only use stored addresses. Set to 0 to disable report geocoding.
+     */
+    public static final ConfigKey<Integer> REPORT_GEOCODER_LIMIT = new IntegerConfigKey(
+            "report.geocoderLimit",
+            List.of(KeyType.CONFIG),
+            50);
+
+    /**
      * Time threshold for fast reports. Fast reports are more efficient, but less accurate and missing some information.
      * The value is in seconds. One day by default.
      */
