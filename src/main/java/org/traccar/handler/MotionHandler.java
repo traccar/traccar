@@ -34,7 +34,7 @@ public class MotionHandler extends BasePositionHandler {
 
     @Override
     public void onPosition(Position position, Callback callback) {
-        if (!position.hasAttribute(Position.KEY_MOTION)) {
+        if (!position.getOutdated() && !position.hasAttribute(Position.KEY_MOTION)) {
             double threshold = AttributeUtil.lookup(
                     cacheManager, Keys.EVENT_MOTION_SPEED_THRESHOLD, position.getDeviceId());
             position.set(Position.KEY_MOTION, position.getSpeed() > threshold);
