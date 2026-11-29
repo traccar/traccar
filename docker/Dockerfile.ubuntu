@@ -5,7 +5,7 @@ RUN unzip -qo /tmp/traccar.zip -d /traccar
 
 FROM eclipse-temurin:25 AS jdk
 RUN jlink --add-modules java.se,jdk.charsets,jdk.crypto.ec,jdk.net,jdk.unsupported \
-    --strip-debug --no-header-files --no-man-pages --compress=2 --output /jre
+    --strip-debug --no-header-files --no-man-pages --compress=zip-6 --output /jre
 
 FROM ubuntu:latest
 COPY --from=package /traccar /opt/traccar
