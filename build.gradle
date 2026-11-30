@@ -1,6 +1,7 @@
 plugins {
     id "java"
     id "checkstyle"
+    id "jacoco"
     id "com.google.protobuf" version "0.10.0"
     id "org.kordamp.gradle.project-enforcer" version "0.14.0"
     id "io.github.ben-manes.versions" version "0.64.0"
@@ -152,6 +153,15 @@ dependencies {
 
 test {
     useJUnitPlatform()
+    finalizedBy jacocoTestReport
+}
+
+jacocoTestReport {
+    dependsOn test
+    reports {
+        xml.required = true
+        html.required = true
+    }
 }
 
 processResources {
