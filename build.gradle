@@ -80,7 +80,7 @@ protobuf {
 }
 
 // override jackson-core CVE (SNYK-JAVA-COMFASTERXMLJACKSONCORE-15907551); remove when Jersey bumps
-configurations.configureEach { resolutionStrategy.force "com.fasterxml.jackson.core:jackson-core:2.21.2" }
+configurations.configureEach { resolutionStrategy.force "com.fasterxml.jackson.core:jackson-core:2.21.7" }
 
 dependencies {
     implementation "commons-codec:commons-codec:1.22.1"
