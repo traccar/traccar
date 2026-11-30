@@ -12,6 +12,10 @@ public class Gl200TextProtocolDecoderTest extends ProtocolTest {
         var decoder = inject(new Gl200TextProtocolDecoder(null));
 
         verifyDecode(decoder, buffer(
+                "+RESP:GTFRI,8020210200,866714080144081,GV30CAU,,41,1,1,18.1,122,599.8,-68.151580,-33.254391,20261130131947,0722,0007,0429,0BE40E3E,00,155.3,,,,,100,220100,,,,20261130101947,0246$"),
+                position().attribute(Position.KEY_BATTERY_LEVEL, 100));
+
+        verifyDecode(decoder, buffer(
                 "+RESP:GTSTT,4F1206,123456789012345,,21,0,0.0,270,923.3,4.000000,36.000000,20261108091735,,,,,01,14,20261108091735,978C$"),
                 position().attribute(Position.KEY_SATELLITES, 14).attribute(Position.KEY_BATTERY_LEVEL, null));
 

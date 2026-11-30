@@ -104,7 +104,8 @@ public class Gl200TextProtocolDecoder extends BaseProtocolDecoder {
             Map.entry("FE", "GV50M"),
             Map.entry("802004", "GV58LAU"),
             Map.entry("802005", "GV355CEU"),
-            Map.entry("80201E", "GV30CEU"));
+            Map.entry("80201E", "GV30CEU"),
+            Map.entry("802021", "GV30CAU"));
 
     private boolean ignoreFixTime;
 
@@ -1007,7 +1008,7 @@ public class Gl200TextProtocolDecoder extends BaseProtocolDecoder {
                 decodeAnalog(position, 3, v[index - 1]);
             }
         } else if (model.startsWith("GV3") && model.endsWith("CEU")
-                || model.startsWith("GV600M") || model.equals("GV58LAU")) {
+                || model.startsWith("GV600M") || model.equals("GV58LAU") || model.equals("GV30CAU")) {
             index += 1; // reserved
         }
 
