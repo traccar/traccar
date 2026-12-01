@@ -15,7 +15,6 @@
  */
 package org.traccar.reports;
 
-import org.jxls.util.JxlsHelper;
 import org.traccar.config.Config;
 import org.traccar.config.Keys;
 import org.traccar.helper.model.PositionUtil;
@@ -70,9 +69,8 @@ public class DevicesReportProvider {
         File file = Paths.get(config.getString(Keys.TEMPLATES_ROOT), "export", "devices.xlsx").toFile();
         try (InputStream inputStream = new FileInputStream(file)) {
             var context = reportUtils.initializeContext(userId);
-            context.putVar("items", getObjects(userId));
-            JxlsHelper.getInstance().setUseFastFormulaProcessor(false)
-                    .processTemplate(inputStream, outputStream, context);
+            context.put("items", getObjects(userId));
+            reportUtils.processTemplate(inputStream, outputStream, context);
         }
     }
 }

@@ -93,10 +93,10 @@ public class TripsReportProvider {
         File file = Paths.get(config.getString(Keys.TEMPLATES_ROOT), "export", "trips.xlsx").toFile();
         try (InputStream inputStream = new FileInputStream(file)) {
             var context = reportUtils.initializeContext(userId);
-            context.putVar("devices", devicesTrips);
-            context.putVar("sheetNames", sheetNames);
-            context.putVar("from", from);
-            context.putVar("to", to);
+            context.put("devices", devicesTrips);
+            context.put("sheetNames", sheetNames);
+            context.put("from", from);
+            context.put("to", to);
             reportUtils.processTemplateWithSheets(inputStream, outputStream, context);
         }
     }

@@ -26,6 +26,7 @@ import org.jxls.common.Context;
 import org.jxls.formula.StandardFormulaProcessor;
 import org.jxls.transform.Transformer;
 import org.jxls.transform.poi.PoiTransformer;
+import org.jxls.util.JxlsHelper;
 import org.jxls.util.TransformerFactory;
 import org.traccar.api.security.PermissionsService;
 import org.traccar.config.Config;
@@ -166,25 +167,32 @@ public class ReportUtils {
         return null;
     }
 
-    public Context initializeContext(long userId) throws StorageException {
+    public Map<String, Object> initializeContext(long userId) throws StorageException {
         var server = permissionsService.getServer();
         var user = permissionsService.getUser(userId);
-        var context = PoiTransformer.createInitialContext();
-        context.putVar("distanceUnit", UserUtil.getDistanceUnit(server, user));
-        context.putVar("speedUnit", UserUtil.getSpeedUnit(server, user));
-        context.putVar("volumeUnit", UserUtil.getVolumeUnit(server, user));
-        context.putVar("webUrl", velocityEngine.getProperty("web.url"));
-        context.putVar("dateTool", new DateTool());
-        context.putVar("numberTool", new NumberTool());
-        context.putVar("timezone", UserUtil.getTimezone(server, user));
-        context.putVar("locale", Locale.getDefault());
-        context.putVar("bracketsRegex", "[\\{\\}\"]");
-        return context;
+        Map<String, Object> data = new HashMap<>();
+        data.put("distanceUnit", UserUtil.getDistanceUnit(server, user));
+        data.put("speedUnit", UserUtil.getSpeedUnit(server, user));
+        data.put("volumeUnit", UserUtil.getVolumeUnit(server, user));
+        data.put("webUrl", velocityEngine.getProperty("web.url"));
+        data.put("dateTool", new DateTool());
+        data.put("numberTool", new NumberTool());
+        data.put("timezone", UserUtil.getTimezone(server, user));
+        data.put("locale", Locale.getDefault());
+        data.put("bracketsRegex", "[\\{\\}\"]");
+        return data;
+    }
+
+    public void processTemplate(
+            InputStream templateStream, OutputStream targetStream, Map<String, Object> data) throws IOException {
+        JxlsHelper.getInstance()
+                .setUseFastFormulaProcessor(false)
+                .processTemplate(templateStream, targetStream, toJxlsContext(data));
     }
 
     public void processTemplateWithSheets(
-            InputStream templateStream, OutputStream targetStream, Context context) throws IOException {
-
+            InputStream templateStream, OutputStream targetStream, Map<String, Object> data) throws IOException {
+        Context context = toJxlsContext(data);
         Transformer transformer = TransformerFactory.createTransformer(templateStream, targetStream);
         List<Area> xlsAreas = new XlsCommentAreaBuilder(transformer).build();
         for (Area xlsArea : xlsAreas) {
@@ -194,6 +202,12 @@ public class ReportUtils {
         }
         transformer.deleteSheet(xlsAreas.get(0).getStartCellRef().getSheetName());
         transformer.write();
+    }
+
+    private static Context toJxlsContext(Map<String, Object> data) {
+        Context context = PoiTransformer.createInitialContext(); // Includes the default util variable
+        data.forEach(context::putVar);
+        return context;
     }
 
     private TripReportItem calculateTrip(

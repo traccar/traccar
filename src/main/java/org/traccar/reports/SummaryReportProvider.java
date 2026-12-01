@@ -16,7 +16,6 @@
  */
 package org.traccar.reports;
 
-import org.jxls.util.JxlsHelper;
 import org.traccar.api.security.PermissionsService;
 import org.traccar.config.Config;
 import org.traccar.config.Keys;
@@ -172,11 +171,10 @@ public class SummaryReportProvider {
         File file = Paths.get(config.getString(Keys.TEMPLATES_ROOT), "export", "summary.xlsx").toFile();
         try (InputStream inputStream = new FileInputStream(file)) {
             var context = reportUtils.initializeContext(userId);
-            context.putVar("summaries", summaries);
-            context.putVar("from", from);
-            context.putVar("to", to);
-            JxlsHelper.getInstance().setUseFastFormulaProcessor(false)
-                    .processTemplate(inputStream, outputStream, context);
+            context.put("summaries", summaries);
+            context.put("from", from);
+            context.put("to", to);
+            reportUtils.processTemplate(inputStream, outputStream, context);
         }
     }
 }
