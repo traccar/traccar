@@ -174,13 +174,13 @@ public class EventsReportProvider {
         File file = Paths.get(config.getString(Keys.TEMPLATES_ROOT), "export", "events.xlsx").toFile();
         try (InputStream inputStream = new FileInputStream(file)) {
             var context = reportUtils.initializeContext(userId);
-            context.putVar("devices", devicesEvents);
-            context.putVar("sheetNames", sheetNames);
-            context.putVar("geofenceNames", geofenceNames);
-            context.putVar("maintenanceNames", maintenanceNames);
-            context.putVar("positions", positions);
-            context.putVar("from", from);
-            context.putVar("to", to);
+            context.put("devices", devicesEvents);
+            context.put("sheetNames", sheetNames);
+            context.put("geofenceNames", geofenceNames);
+            context.put("maintenanceNames", maintenanceNames);
+            context.put("positions", positions);
+            context.put("from", from);
+            context.put("to", to);
             reportUtils.processTemplateWithSheets(inputStream, outputStream, context);
         }
     }

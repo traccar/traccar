@@ -110,10 +110,10 @@ public class RouteReportProvider {
         File file = Paths.get(config.getString(Keys.TEMPLATES_ROOT), "export", "route.xlsx").toFile();
         try (InputStream inputStream = new FileInputStream(file)) {
             var context = reportUtils.initializeContext(userId);
-            context.putVar("devices", devicesRoutes);
-            context.putVar("sheetNames", sheetNames);
-            context.putVar("from", from);
-            context.putVar("to", to);
+            context.put("devices", devicesRoutes);
+            context.put("sheetNames", sheetNames);
+            context.put("from", from);
+            context.put("to", to);
             reportUtils.processTemplateWithSheets(inputStream, outputStream, context);
         }
     }
