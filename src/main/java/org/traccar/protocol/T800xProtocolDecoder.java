@@ -150,6 +150,20 @@ public class T800xProtocolDecoder extends BaseProtocolDecoder {
 
             return decodePosition(channel, deviceSession, buf, type, index, imei);
 
+        } else if (type == MSG_LOGIN && header == 0x2727 && buf.readableBytes() >= 8) {
+
+            Position position = new Position(getProtocolName());
+            position.setDeviceId(deviceSession.getDeviceId());
+
+            getLastLocation(position, null);
+
+            position.set("versionMcu", Integer.toHexString(BitUtil.to(buf.readUnsignedShort(), 12)));
+            buf.skipBytes(3); // modem version
+            position.set(Position.KEY_VERSION_FW, ByteBufUtil.hexDump(buf.readSlice(2)));
+            position.set(Position.KEY_VERSION_HW, Integer.toHexString(BitUtil.to(buf.readUnsignedByte(), 7)));
+
+            return position;
+
         } else if (type == MSG_NETWORK && header == 0x2727 || type == MSG_NETWORK_2) {
 
             Position position = new Position(getProtocolName());

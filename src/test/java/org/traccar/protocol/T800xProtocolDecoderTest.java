@@ -99,7 +99,8 @@ public class T800xProtocolDecoderTest extends ProtocolTest {
                 position());
 
         verifyDecode(decoder, binary(
-                "2727010017000108806168988888881016010207110111"));
+                "2727010017000108806168988888881016010207110111"),
+                position(Checks.ATTRIBUTES).attribute(Position.KEY_VERSION_FW, "1101"));
 
         verifyDecode(decoder, binary(
                 "252501001504050880061689888888111111250350"));
