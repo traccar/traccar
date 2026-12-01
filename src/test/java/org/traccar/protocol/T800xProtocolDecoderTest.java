@@ -99,7 +99,18 @@ public class T800xProtocolDecoderTest extends ProtocolTest {
                 position());
 
         verifyDecode(decoder, binary(
-                "2727010017000108806168988888881016010207110111"));
+                "2727010017000108672840638902320117260716101611"),
+                position(Checks.ATTRIBUTES)
+                        .attribute(Position.KEY_VERSION_FW, "1.0.1.6")
+                        .attribute(Position.KEY_VERSION_HW, "1.1")
+                        .attribute("versionMcu", "1.1.7"));
+
+        verifyDecode(decoder, binary(
+                "2727010017000108806168988888881016010207110111"),
+                position(Checks.ATTRIBUTES)
+                        .attribute(Position.KEY_VERSION_FW, "1.1.0.1")
+                        .attribute(Position.KEY_VERSION_HW, "1.1")
+                        .attribute("versionMcu", "0.1.6"));
 
         verifyDecode(decoder, binary(
                 "252501001504050880061689888888111111250350"));
