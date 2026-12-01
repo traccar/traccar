@@ -120,6 +120,9 @@ public class DatabaseStorage extends Storage {
 
     @Override
     public <T> List<Long> addObjects(List<T> entities, Request request) throws StorageException {
+        if (databaseType.equals("Microsoft SQL Server")) {
+            return super.addObjects(entities, request);
+        }
         Class<?> entityClass = entities.getFirst().getClass();
         List<String> columns = request.getColumns().getColumns(entityClass, "get");
         try (QueryBuilder builder = QueryBuilder.create(
