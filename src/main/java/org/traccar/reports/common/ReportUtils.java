@@ -183,11 +183,15 @@ public class ReportUtils {
         return data;
     }
 
-    public void processTemplate(InputStream templateStream, OutputStream targetStream, Map<String, Object> data) throws IOException {
-        JxlsHelper.getInstance().setUseFastFormulaProcessor(false).processTemplate(templateStream, targetStream, toJxlsContext(data));
+    public void processTemplate(
+            InputStream templateStream, OutputStream targetStream, Map<String, Object> data) throws IOException {
+        JxlsHelper.getInstance()
+                .setUseFastFormulaProcessor(false)
+                .processTemplate(templateStream, targetStream, toJxlsContext(data));
     }
 
-    public void processTemplateWithSheets(InputStream templateStream, OutputStream targetStream, Map<String, Object> data) throws IOException {
+    public void processTemplateWithSheets(
+            InputStream templateStream, OutputStream targetStream, Map<String, Object> data) throws IOException {
         Context context = toJxlsContext(data);
         Transformer transformer = TransformerFactory.createTransformer(templateStream, targetStream);
         List<Area> xlsAreas = new XlsCommentAreaBuilder(transformer).build();
