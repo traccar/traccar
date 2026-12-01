@@ -1,7 +1,7 @@
 services:
 
   database:
-    image: timescale/timescaledb:latest-pg17
+    image: timescale/timescaledb:latest-pg18
     restart: unless-stopped
     environment:
       POSTGRES_DB: traccar
@@ -9,7 +9,7 @@ services:
       POSTGRES_PASSWORD: traccar
       TIMESCALEDB_TELEMETRY: "off"
     volumes:
-      - /opt/traccar/data:/var/lib/postgresql/data
+      - /opt/traccar/data:/var/lib/postgresql
 
   traccar:
     image: traccar/traccar:latest
