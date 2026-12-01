@@ -44,7 +44,21 @@ Some of the available features include:
 
 ## Build
 
-Please read the [build from source documentation](https://www.traccar.org/build/) on the official website.
+Requirements: **JDK 21** (check with `java -version`), **Node.js 20.19+ or 22.12+** (Vite 8 needs it).
+
+```shell
+git clone --recurse-submodules https://github.com/DeniseKoh0902/traccar.git
+cd traccar
+./gradlew assemble                 # Windows: .\gradlew.bat assemble
+cd traccar-web && npm ci && npm run build && cd ..
+```
+
+In `debug.xml`, set `web.path` to `./traccar-web/build` (the default `simple` folder shows only a basic page).
+Create `logs` and `data` folders, then run `java -jar target/tracker-server.jar debug.xml` and open http://localhost:8082.
+
+## Testing
+
+`./gradlew test` runs all tests; the coverage report is at `build/reports/jacoco/test/html/index.html`.
 
 ## Community
 
