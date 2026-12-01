@@ -183,6 +183,15 @@ public class ReportUtils {
         return data;
     }
 
+    /**
+     * Fills a single-sheet Excel template (e.g. devices.xlsx, summary.xlsx).
+     * This is the only place that depends on the JXLS library; report providers pass plain data.
+     *
+     * @param templateStream the .xlsx template from {@code templates/export}
+     * @param targetStream   where the generated workbook is written
+     * @param data           variables used by the template, created by {@link #initializeContext(long)}
+     * @throws IOException if the template cannot be read or the workbook cannot be written
+     */
     public void processTemplate(
             InputStream templateStream, OutputStream targetStream, Map<String, Object> data) throws IOException {
         JxlsHelper.getInstance()
@@ -190,6 +199,18 @@ public class ReportUtils {
                 .processTemplate(templateStream, targetStream, toJxlsContext(data));
     }
 
+    /**
+     * Fills a multi-sheet Excel template where each device gets its own sheet
+     * (e.g. route.xlsx, events.xlsx, trips.xlsx, stops.xlsx).
+     * The template sheet is copied once per device using the JXLS comment areas,
+     * then the original template sheet is removed so only the generated device sheets remain.
+     *
+     * @param templateStream the .xlsx template from {@code templates/export}
+     * @param targetStream   where the generated workbook is written
+     * @param data           variables used by the template, created by {@link #initializeContext(long)},
+     *                       plus the per-device data and sheet names added by the report provider
+     * @throws IOException if the template cannot be read or the workbook cannot be written
+     */
     public void processTemplateWithSheets(
             InputStream templateStream, OutputStream targetStream, Map<String, Object> data) throws IOException {
         Context context = toJxlsContext(data);
