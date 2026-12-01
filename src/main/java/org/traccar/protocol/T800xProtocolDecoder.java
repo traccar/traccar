@@ -158,13 +158,11 @@ public class T800xProtocolDecoder extends BaseProtocolDecoder {
             getLastLocation(position, null);
 
             int mcu = buf.readUnsignedShort(); // bits 12-15: mcu model
-            position.set("versionMcu", String.format("%d.%d.%d",
-                    BitUtil.between(mcu, 8, 12), BitUtil.between(mcu, 4, 8), BitUtil.to(mcu, 4)));
+            position.set("versionMcu", Integer.toHexString(BitUtil.to(mcu, 12)));
             buf.skipBytes(3); // modem version
-            String firmware = ByteBufUtil.hexDump(buf.readSlice(2)).toUpperCase();
-            position.set(Position.KEY_VERSION_FW, String.join(".", firmware.split("")));
+            position.set(Position.KEY_VERSION_FW, ByteBufUtil.hexDump(buf.readSlice(2)));
             int hardware = BitUtil.to(buf.readUnsignedByte(), 7); // bit 7: low temperature battery
-            position.set(Position.KEY_VERSION_HW, String.format("%X.%X", hardware >> 4, hardware & 0x0F));
+            position.set(Position.KEY_VERSION_HW, Integer.toHexString(hardware));
 
             return position;
 
