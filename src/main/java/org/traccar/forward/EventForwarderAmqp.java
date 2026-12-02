@@ -1,5 +1,5 @@
 /*
- * Copyright 2023 Anton Tananaev (anton@traccar.org)
+ * Copyright 2023 - 2026 Anton Tananaev (anton@traccar.org)
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -16,8 +16,6 @@
 package org.traccar.forward;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.traccar.config.Config;
 import org.traccar.config.Keys;
 
@@ -25,8 +23,6 @@ import java.io.IOException;
 import java.util.concurrent.CompletableFuture;
 
 public class EventForwarderAmqp implements EventForwarder {
-
-    private static final Logger LOGGER = LoggerFactory.getLogger(EventForwarderAmqp.class);
 
     private final AmqpClient amqpClient;
     private final ObjectMapper objectMapper;
@@ -46,7 +42,6 @@ public class EventForwarderAmqp implements EventForwarder {
             amqpClient.publishMessage(value);
             return CompletableFuture.completedFuture(null);
         } catch (IOException e) {
-            LOGGER.warn("Event forwarding error", e);
             return CompletableFuture.failedFuture(e);
         }
     }

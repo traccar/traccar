@@ -1,5 +1,5 @@
 /*
- * Copyright 2023 Anton Tananaev (anton@traccar.org)
+ * Copyright 2023 - 2026 Anton Tananaev (anton@traccar.org)
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -53,27 +53,26 @@ public class AmqpClient {
         }
     }
 
-    private static void closeQuietly(AutoCloseable resource) {
-        if (resource != null) {
-            try {
-                resource.close();
-            } catch (Exception e) {
-                LOGGER.warn("AMQP close error", e);
-            }
-        }
-    }
-
     private void disconnect() {
-        closeQuietly(channel);
-        channel = null;
-        closeQuietly(connection);
-        connection = null;
+        if (connection != null) {
+            connection.abort();
+            connection = null;
+            channel = null;
+        }
     }
 
     private void connect() throws IOException, TimeoutException {
         disconnect();
         connection = factory.newConnection();
+        connection.addBlockedListener(
+                reason -> LOGGER.warn("AMQP connection blocked: {}", reason),
+                () -> LOGGER.info("AMQP connection unblocked"));
         channel = connection.createChannel();
+        channel.addShutdownListener(cause -> {
+            if (!cause.isInitiatedByApplication()) {
+                LOGGER.warn("AMQP channel closed", cause);
+            }
+        });
         channel.exchangeDeclare(exchange, BuiltinExchangeType.TOPIC, true);
     }
 
