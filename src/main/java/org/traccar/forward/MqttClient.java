@@ -1,5 +1,5 @@
 /*
- * Copyright 2024 Anton Tananaev (anton@traccar.org)
+ * Copyright 2024 - 2026 Anton Tananaev (anton@traccar.org)
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -21,16 +21,28 @@ import com.hivemq.client.mqtt.mqtt5.Mqtt5Client;
 import com.hivemq.client.mqtt.mqtt5.Mqtt5ClientBuilder;
 import com.hivemq.client.mqtt.mqtt5.message.auth.Mqtt5SimpleAuth;
 import com.hivemq.client.mqtt.mqtt5.message.publish.Mqtt5PublishResult;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
 import java.util.UUID;
+import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
 import java.util.function.BiConsumer;
 
 public class MqttClient {
 
+    private static final Logger LOGGER = LoggerFactory.getLogger(MqttClient.class);
+
     private final Mqtt5AsyncClient client;
+
+    private final ThreadPoolExecutor publishExecutor = new ThreadPoolExecutor(
+            0, 1, 60, TimeUnit.SECONDS, new ArrayBlockingQueue<>(1000),
+            Thread.ofPlatform().daemon().name("mqtt-forwarder-", 0).factory());
 
     MqttClient(String url) {
         URI uri;
@@ -49,7 +61,9 @@ public class MqttClient {
 
         client = builder.buildAsync();
         client.connectWith().send().whenComplete((message, e) -> {
-            throw new RuntimeException(e);
+            if (e != null) {
+                LOGGER.warn("MQTT connection failed", e);
+            }
         });
     }
 
@@ -70,9 +84,19 @@ public class MqttClient {
 
     public void publish(
             String pubTopic, String payload, BiConsumer<? super Mqtt5PublishResult, ? super Throwable> whenComplete) {
-        client.publishWith().topic(pubTopic).qos(MqttQos.AT_LEAST_ONCE)
-                .payload(payload.getBytes(StandardCharsets.UTF_8)).send()
-                .whenComplete(whenComplete);
+        try {
+            publishExecutor.execute(() -> {
+                try {
+                    client.publishWith().topic(pubTopic).qos(MqttQos.AT_LEAST_ONCE)
+                            .payload(payload.getBytes(StandardCharsets.UTF_8)).send()
+                            .whenComplete(whenComplete);
+                } catch (RuntimeException e) {
+                    whenComplete.accept(null, e);
+                }
+            });
+        } catch (RejectedExecutionException e) {
+            whenComplete.accept(null, e);
+        }
     }
 
 }
