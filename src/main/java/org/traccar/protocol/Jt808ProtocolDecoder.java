@@ -1012,9 +1012,7 @@ public class Jt808ProtocolDecoder extends BaseProtocolDecoder {
                             position.set("lock" + i + "Id", ByteBufUtil.hexDump(buf.readSlice(5)));
                             position.set("lock" + i + "Card", ByteBufUtil.hexDump(buf.readSlice(5)));
                             position.set("lock" + i + "Battery", buf.readUnsignedByte());
-                            int status = buf.readUnsignedShort();
-                            position.set("lock" + i + "Status", status);
-                            position.set("lock" + i + "Locked", !BitUtil.check(status, 5));
+                            position.set("lock" + i + "Status", buf.readUnsignedShort());
                         }
                     }
                     break;
