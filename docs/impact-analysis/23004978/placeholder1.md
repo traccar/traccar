@@ -1,6 +1,6 @@
 # Impact Analysis — CR: Reject duplicate device names per user on create and rename
 
-**Student:** Tiew Yi Xu · **Matric No.:** 23004978 · **Branch:** `assignment_Tiew_Yi_Xu` · **Repository:** traccar (fork)
+**Student:** Tiew Yi Xu · **Matric No.:** 23004978 · **Branch:** assignment_Tiew_Yi_Xu · **Repository:** traccar (fork)
 
 ## A1. Describe and classify the CR
 
@@ -31,7 +31,7 @@ Using ISO/IEC 14764, impact analysis happens in the "Problem and Modification An
 
 - Approval or rejection of the CR, based on the estimated size and risk.
 
-- Which design option to implement. The analysis compares three options, which are an override in `DeviceResource`, a hook in the shared `BaseObjectResource` and a database unique constraint.
+- Which design option to implement. The analysis compares three options, which are an override in DeviceResource, a hook in the shared BaseObjectResource and a database unique constraint.
 
 - The regression-test scope to pass on to the implementation and test phases
 
@@ -145,7 +145,7 @@ These screenshots shows that MemoryStorage supports only <, <=, >, >= and =, and
 
 This screenshot shows that ResourceErrorHandler turns any non- WebApplicationException into HTTP 400 with the exception message as the body. Throwing IllegalArgumentException therefore produces the clear error the CR asks for, as BaseObjectResource.java:149 already does for "Maximum group depth exceeded".
 
-### Tool 3 — Version history: `git log` co-change + `git blame`
+### Tool 3 — Version history: git log co-change + git blame
 
 <img width="1300" height="486" alt="image" src="https://github.com/user-attachments/assets/295f26a6-16a4-41a3-96b5-9274c135d4af" />
 <img width="1405" height="512" alt="image" src="https://github.com/user-attachments/assets/56964a41-b487-4e4a-b36e-104196bae0a4" />
@@ -193,7 +193,7 @@ Additional findings:
 - The text search finds 11 Java classes reading the device name (the Semgrep screenshot reports 12).
 - FPIS is normally defined as CIS \ AIS; (CIS ∪ DIS) \ AIS gives the same set because DIS ⊆ AIS.
 - DeviceResource.add()/update() do not exist yet; the code executed today is BaseObjectResource.add()/update().
-- The web UI device form calls `POST/PUT /api/devices` and must show the new error (C9, C16), traccar-web is a git submodule that is not checked out in the fork (git submodule status → -2810218d… traccar-web), kept as retest and cannot be confirmed locally
+- The web UI device form calls POST/PUT /api/devices and must show the new error (C9, C16), traccar-web is a git submodule that is not checked out in the fork (git submodule status → -2810218d… traccar-web), kept as retest and cannot be confirmed locally
 - External REST clients will start receiving 400 for requests that used to succeed (C15), openapi.yaml is the public contract, no client code is in the repo, kept as retest / communicate in changelog. 
 - name = ? behaves differently on MySQL (case-insensitive collation) and H2/PostgreSQL (case-sensitive) (C19), DatabaseStorage.formatCondition() emits plain name = ? (:307-312); MemoryStorage uses compareTo (case-sensitive), confirmed as a risk; needs a decision on case-sensitivity.
 - Service-account requests (ServiceAccountUser.ID) own no devices, so the check never fires for them, BaseObjectResource.add() skips addPermission for ServiceAccountUser.ID (:91), confirmed and documented as accepted behaviour.
@@ -203,28 +203,79 @@ Additional findings:
 Ripple level: 0 = SIS; 1 = directly linked to the SIS; 2 = linked to a level 1 item; 3 = linked to a level 2 item.
 | ID | Component | Dependency type | Level | How found | Action |
 |---|---|---|---|---|---|
-| S1 | `DeviceResource.add(Device)` (new) | — | 0 | API → code trace (B1) | **Modify** |
-| S2 | `DeviceResource.update(Device)` (new) | — | 0 | API → code trace (B1) | **Modify** |
-| S3 | `DeviceResource.checkDuplicateName()` + storage query (new) | — | 0 | semgrep pattern search (B1) | **Modify** |
-| S4 | `openapi.yaml` `/devices` POST, `/devices/{id}` PUT | — | 0 | reading API contract | **Modify** |
-| C1 | `BaseObjectResource.add()` / `update()` | inheritance (`super` call) | 1 | jdeps (a)(c), code reading | Retest |
-| C2 | `PermissionsService.checkEdit()` / `checkPermission()` | call (must run before the name check) | 1 | jdeps (a)(d) | Retest |
-| C3 | `Storage.getObjects()` | call | 1 | jdeps (a) | Retest |
-| C4 | `Condition.And` / `Equals` / `Permission`, `Request`, `Columns.Include` | call / data | 1 | jdeps (a) | Retest |
-| C5 | `ResourceErrorHandler.toResponse()` | call (exception → HTTP 400 + message) | 1 | semgrep (g), jdeps (d) | Retest |
-| C6 | `ApiResourceConfig` (Jersey `packages(...)` scan) | configuration / reflection | 1 | jdeps (b) = 0 fan-in, code reading | Retest (route still resolves) |
-| C7 | `tc_devices.name` column | data | 1 | semgrep (e) | Retest (no schema change) |
-| C8 | `src/test/java/org/traccar/api/resource/DeviceResourceTest.java` | call (tests S1–S3) | 1 | test folder does not exist yet | **Modify (create)** |
-| C9 | traccar-web device edit form **(AI)** | call (HTTP POST/PUT `/api/devices`) | 1 | AI + `git submodule status` | Retest |
-| C10 | `UserResource` | co-change (17 of 46 commits) | 1 | git log | Retest only — likely FP |
-| C11 | `DatabaseStorage.getObjectsStream()` / `formatCondition()` / `formatPermissionQuery()` | call (via C3/C4) | 2 | code reading, git co-change (8) | Retest |
-| C12 | `MemoryStorage.checkCondition()` / `checkPermission()` (when `database.memory=true`) | call (via C3) + configuration (`MainModule.provideStorage`) | 2 | semgrep (f), code reading | Retest (possible DIS) |
-| C13 | `tc_user_device`, `tc_user_group`, `tc_groups` | data (via `Condition.Permission`) | 2 | B4 hand trace | Retest |
-| C14 | `LogAction.create/edit`, `CacheManager`, `ConnectionManager.invalidatePermission` | call (via C1, after the insert) | 2 | code reading, git co-change (7–10) | Retest (rejected request must not log or touch cache) |
-| C15 | External REST API clients **(AI)** | call (HTTP) via C5 | 2 | AI + `openapi.yaml` | Retest / note in CHANGELOG |
-| C16 | traccar-web error display / translations **(AI)** | call via C9 | 2 | AI | Retest |
-| C17 | `ConnectionManager.addUnknownDevice()` | data (writes `name`) | 2 | semgrep (c) | None — likely FP |
-| C18 | 12 report/forwarder/share classes + 250 notification templates reading `device.name` | data (read only) | 2 | semgrep (d) | None — likely FP |
-| C19 | Database collation (MySQL CI vs H2/PostgreSQL CS) **(AI)** | configuration (via C11) | 3 | AI, checked in `DatabaseStorage:307-312` | Retest on H2 **and** MySQL |
+| S1 | DeviceResource.add(Device) (new) | — | 0 | API → code trace (B1) | Modify |
+| S2 | DeviceResource.update(Device) (new) | — | 0 | API → code trace (B1) | Modify |
+| S3 | DeviceResource.checkDuplicateName() + storage query (new) | — | 0 | semgrep pattern search (B1) | Modify |
+| S4 | openapi.yaml /devices POST, /devices/{id} PUT | — | 0 | reading API contract | Modify |
+| C1 | BaseObjectResource.add() / update() | inheritance (super call) | 1 | jdeps (a)(c), code reading | Retest |
+| C2 | PermissionsService.checkEdit() / checkPermission() | call (must run before the name check) | 1 | jdeps (a)(d) | Retest |
+| C3 | Storage.getObjects() | call | 1 | jdeps (a) | Retest |
+| C4 | Condition.And / Equals / Permission, Request, Columns.Include | call / data | 1 | jdeps (a) | Retest |
+| C5 | ResourceErrorHandler.toResponse() | call (exception → HTTP 400 + message) | 1 | semgrep (g), jdeps (d) | Retest |
+| C6 | ApiResourceConfig (Jersey packages(...) scan) | configuration / reflection | 1 | jdeps (b) = 0 fan-in, code reading | Retest (route still resolves) |
+| C7 | tc_devices.name column | data | 1 | semgrep (e) | Retest (no schema change) |
+| C8 | src/test/java/org/traccar/api/resource/DeviceResourceTest.java | call (tests S1–S3) | 1 | test folder does not exist yet | Modify (create) |
+| C9 | traccar-web device edit form | call (HTTP POST/PUT /api/devices) | 1 | AI + git submodule status | Retest |
+| C10 | UserResource | co-change (17 of 46 commits) | 1 | git log | Retest only — likely FP |
+| C11 | DatabaseStorage.getObjectsStream() / formatCondition() / formatPermissionQuery() | call (via C3/C4) | 2 | code reading, git co-change (8) | Retest |
+| C12 | MemoryStorage.checkCondition() / checkPermission() (when database.memory=true) | call (via C3) + configuration (MainModule.provideStorage) | 2 | semgrep (f), code reading | Retest (possible DIS) |
+| C13 | tc_user_device, tc_user_group, tc_groups | data (via Condition.Permission) | 2 | B4 hand trace | Retest |
+| C14 | LogAction.create/edit, CacheManager, ConnectionManager.invalidatePermission | call (via C1, after the insert) | 2 | code reading, git co-change (7–10) | Retest (rejected request must not log or touch cache) |
+| C15 | External REST API clients | call (HTTP) via C5 | 2 | AI + openapi.yaml | Retest / note in CHANGELOG |
+| C16 | traccar-web error display / translations | call via C9 | 2 | AI | Retest |
+| C17 | ConnectionManager.addUnknownDevice() | data (writes name) | 2 | semgrep (c) | None — likely FP |
+| C18 | 12 report/forwarder/share classes + 250 notification templates reading device.name | data (read only) | 2 | semgrep (d) | None — likely FP |
+| C19 | Database collation (MySQL CI vs H2/PostgreSQL CS) | configuration (via C11) | 3 | AI, checked in DatabaseStorage:307-312 | Retest on H2 and MySQL |
 
-Ripple-effect graph (arrows go from the SIS outward, in the direction the change propagates; line style = dependency type):
+Ripple-effect graph (arrows go from the SIS outward, in the direction the change propagates; line style = dependency type, and yes AI can draw graph better than I do so I gave the table to AI to help me draw):
+
+<img width="730" height="112" alt="image" src="https://github.com/user-attachments/assets/5e5f261f-bfd6-4847-bd34-19ce2c960c7f" />
+
+<img width="3542" height="1652" alt="ripple-effect-graph" src="https://github.com/user-attachments/assets/dc963e35-a80d-44da-8769-20d386245036" />
+
+## B4. Check the estimate
+
+### Hand trace: SIS (S3) → level 1 (C3, C4) → level 2 (C11, C13)
+
+1. S3 DeviceResource.checkDuplicateName() calls storage.getObjects(Device.class, new Request(new Columns.Include("id"), new Condition.And(new Condition.Equals("name", n), new Condition.Permission(User.class, userId, Device.class)))).
+2. C3 Storage is abstract. MainModule.provideStorage() (MainModule.java:143-14) injects DatabaseStorage, or MemoryStorage if database.memory=true.
+3. C11 DatabaseStorage.getObjects() (:64-68) → getObjectsStream() (:71-81) builds SELECT id FROM tc_devices + formatCondition(...).
+4. formatCondition() (:301-368): Condition.And is a Binary, so it emits first AND second. Condition.Equals is a Compare and emits name = ?. Condition.Permission emits id IN ( + formatPermissionQuery() + ).
+5. formatPermissionQuery() (:398-480): the owner is User with an id, so outputKey = deviceId and conditionKey = userId. The table is Permission.getStorageName(User, Device) = tc_user_device. Condition.Permission.getIncludeGroups() (Condition.java:170-174) is true because Device is a GroupedModel, so it appends a UNION over tc_user_group, recursive tc_groups, tc_devices.groupid (expandDevices = true).
+
+What the trace confirms: the ripple really reaches C13. A device that a user can see only through a group therefore counts as "a device the user already has". This matches what the user sees in their device list and the device-limit rule, so the behaviour is consistent. It also means that adding a device to a group can produce duplicates after the fact, which this CR does not cover.
+
+### Likely false positives (FPIS)
+
+- C17 ConnectionManager.addUnknownDevice(). It does not go through DeviceResource, and it sets name = uniqueId, which is already globally unique (unique="true"). It also never calls addPermission, so the new device belongs to no user. The rule "same user already has…" does not apply, and no change is needed.
+- C18 Report providers and notification templates only display device.name. No code looks a device up by name, so stricter names cannot break them.
+
+## B5. Effort, risk and tool reflection
+
+### Size estimate
+
+| Measure | Value |
+|---|---|
+| Components to modify | 3 files / 5 items: DeviceResource.java (S1–S3, about 30 LOC), openapi.yaml (S4, 2 lines), new DeviceResourceTest.java (C8, about 100 LOC) |
+| Components to retest | 15: C1–C7, C9, C11–C16, C19 |
+| Likely false positives | 3 (C10, C17, C18) |
+| \|CIS\| incl. SIS | 23 |
+| ChangeRate (lecture §6.2) = \|CIS\| / \|System\| | 23 / 375 non-protocol Java classes ≈ 0.06 (23 / 1054 all classes ≈ 0.02). The CIS is sharp. |
+| Predicted S-Ratio = \|AIS\| / \|CIS\| | about 3 / 23 ≈ 0.13 (most of the CIS is retest-only) |
+| Effort | about 1–1.5 person-days: 0.5 day implementation and unit tests; 0.5–1 day regression testing on H2 and MySQL, the web UI, and checking the API change |
+
+### Risk: Medium
+
+- The risk of this CR is not low because it changes the public REST behaviour. Scripts and integrations that create devices with repeated names will start getting HTTP 400 (C15). Besides, existing data already contains duplicates. If update() checked every save rather than only renames, users could no longer edit other fields of those devices (the B1 sketch guards against this). Also, case-sensitivity differs by database and "Same user" includes group-inherited devices, which users may not expect.
+- However the risk is not that high as the code change is confined to one class with zero static dependents. The shared services such as PermissionsService, Storage, Condition, that are reused, are unchanged. There is no schema migration. A precedent (989052a1a) shows that a comparable validation rule was added by touching a single file.
+
+### Tool reflection
+
+| Tool | Strength | Limitation |
+|---|---|---|
+| **jdeps** (static) | Exact, compiler-level class dependencies in both directions, including nested classes (Condition$Permission). It quantified fan-in (30 / 66 / 12) to justify the design choice. | Class-level only: it cannot show which method or which column is used, and it is blind to reflection (it reports 0 dependents for a live REST endpoint). Needs a successful build first. |
+| **Semgrep** (static, syntax-tree patterns) | Rules are written as code patterns, so they match by structure and static type rather than spelling. It found Device writes and name reads that a text search misses (updatedDevice, new Device(), ((Device) object).getName()), and it can express "a write whose column list does not contain name". One rules file covers Java, the XML schema and the templates. It is the only tool here that found the data dependency on the name column and the non-API writer in ConnectionManager. The rules are committed, so the analysis can be rerun. | Still depends on guessing which concepts to search for (lecture §6.2.1, "concept assignment"). It analyses one file at a time, so it does not follow calls between methods or classes (that is jdeps' job). Type matching fails for var locals, so one rule also falls back on variable names. It has no Velocity parser (templates use text mode: 730 hits to filter by hand) and could not parse one Liquibase file that embeds raw SQL. |
+| **git log / git blame** (co-change) | Shows hidden coupling and a precedent change (989052a1a), which gives realistic size and placement for the new rule. | Co-change is correlation, not causation: the top partner (UserResource) is a false positive, and several partners are deleted legacy files. |
+| **AI assistant** (Claude Code) | Quickly suggests impacts outside the code base that static tools cannot see (web UI, API clients, DB collation, service account), and helped run the other tools. | Its suggestions can be plausible but unverifiable (the web UI submodule is not checked out) or wrong, so every item had to be checked against the code and is marked (AI). It cannot replace the static evidence. |
+
+
