@@ -163,3 +163,68 @@ This screenshot shows that ResourceErrorHandler turns any non- WebApplicationExc
 The screenshots show the following findings:
 - Of the 46 commits touching DeviceResource.java, the files that change most often with it are UserResource (17), BaseObjectResource (13), SimpleObjectResource (12), ExtendedObjectResource (11), ConnectionManager (9), DatabaseStorage (8), PermissionsResource (8) and CacheManager (7). Several co-change partners no longer exist (MainEventHandler, PermissionsManager, DeviceManager, Context). They are legacy refactorings, so they are ignored.
 - Closest precedent: commits 989052a1a ("Enforce maximum group hierarchy depth", 2026-09-25) and 8f6f59ac2 ("Prevent group hierarchy cycle") added a validation rule to the same add()/update() flow. 989052a1a changed only one file, and 8f6f59ac2 changed three (BaseObjectResource, AttributeUtil, Storage). git blame lines 84–86 shows the rule was inserted after checkEdit() and before storage.addObject(), which is exactly where the new check must run. This suggests a similar small change footprint for this CR.
+
+
+Tool 4 — AI coding assistant (Claude Code in VS Code), used as a cross-check only
+
+Prompt Used:
+
+<img width="708" height="140" alt="image" src="https://github.com/user-attachments/assets/2ea2875a-423a-42b8-b11e-c6c07ae56c77" />
+
+
+Results:
+- tc_devices.name has no unique constraint; the only unique column/index is uniqueid / idx_devices_uniqueid.
+- BaseObjectResource.add()/update() (lines 80–135) perform no name check; line 149 is the "Maximum group depth exceeded" precedent.
+- jdeps: DeviceResource fan-out already contains all classes the check needs; fan-in counts (DeviceResource 0, PermissionsService 30, Storage 66, Condition$Equals 42, Condition$Permission 19, ResourceErrorHandler 1) match exactly.
+- DeviceResource is reached only through ApiResourceConfig.java:39 resourceConfig.packages(...).
+- BaseObjectResource has 4 direct subclasses and 12 concrete resources.
+- Semgrep: exactly 8 partial-column Device writes (none include name); Device.setName() is called only at ConnectionManager.java:189; no Condition.Equals("name", …) exists; all 250 templates reading device.name are notification templates.
+- MemoryStorage supports only <, <=, >, >=, = (MemoryStorage.java:95–101), while DatabaseStorage passes the operator directly to SQL, so a "<>" condition would work in production but fail in MemoryStorage.
+- ResourceErrorHandler maps non-WebApplicationException to HTTP 400 with the message as body.
+- Git: 46 commits touch DeviceResource (without --follow; 96 with --follow); the co-change counts and the 989052a1a / 8f6f59ac2 precedents (1 and 3 files, inserted at lines 84–86) are correct.
+- There are no existing tests for the REST resources.
+
+
+Additional findings:
+- "Nothing relies on names being unique" is not fully correct. Excel reports use device names as sheet names: Events/Stops/Trips (EventsReportProvider:162, StopsReportProvider:81, TripsReportProvider:81) do not de-duplicate, and RouteReportProvider:79 has getUniqueSheetName(), added by commit 873f08a8f "Add increment value attribute on Duplicate Device Name for Route Report" (2023-06-11). These report providers are therefore indirectly impacted (retest), and duplicate names have already caused a past defect.
+- Because of that commit, the A1 claim that "no fault is being fixed" is weaker; perfective remains defensible (the motive is usability), but a preventive element should be acknowledged.
+- MainEventHandler was moved to handler/network/MainEventHandler.java, not removed.
+- openapi.yaml:555 and :644 are the path items; post: is at line 620 and put: at line 669.
+- The text search finds 11 Java classes reading the device name (the Semgrep screenshot reports 12).
+- FPIS is normally defined as CIS \ AIS; (CIS ∪ DIS) \ AIS gives the same set because DIS ⊆ AIS.
+- DeviceResource.add()/update() do not exist yet; the code executed today is BaseObjectResource.add()/update().
+- The web UI device form calls `POST/PUT /api/devices` and must show the new error (C9, C16), traccar-web is a git submodule that is not checked out in the fork (git submodule status → -2810218d… traccar-web), kept as retest and cannot be confirmed locally
+- External REST clients will start receiving 400 for requests that used to succeed (C15), openapi.yaml is the public contract, no client code is in the repo, kept as retest / communicate in changelog. 
+- name = ? behaves differently on MySQL (case-insensitive collation) and H2/PostgreSQL (case-sensitive) (C19), DatabaseStorage.formatCondition() emits plain name = ? (:307-312); MemoryStorage uses compareTo (case-sensitive), confirmed as a risk; needs a decision on case-sensitivity.
+- Service-account requests (ServiceAccountUser.ID) own no devices, so the check never fires for them, BaseObjectResource.add() skips addPermission for ServiceAccountUser.ID (:91), confirmed and documented as accepted behaviour.
+
+## B3. CIS with ripple levels
+
+Ripple level: 0 = SIS; 1 = directly linked to the SIS; 2 = linked to a level 1 item; 3 = linked to a level 2 item.
+| ID | Component | Dependency type | Level | How found | Action |
+|---|---|---|---|---|---|
+| S1 | `DeviceResource.add(Device)` (new) | — | 0 | API → code trace (B1) | **Modify** |
+| S2 | `DeviceResource.update(Device)` (new) | — | 0 | API → code trace (B1) | **Modify** |
+| S3 | `DeviceResource.checkDuplicateName()` + storage query (new) | — | 0 | semgrep pattern search (B1) | **Modify** |
+| S4 | `openapi.yaml` `/devices` POST, `/devices/{id}` PUT | — | 0 | reading API contract | **Modify** |
+| C1 | `BaseObjectResource.add()` / `update()` | inheritance (`super` call) | 1 | jdeps (a)(c), code reading | Retest |
+| C2 | `PermissionsService.checkEdit()` / `checkPermission()` | call (must run before the name check) | 1 | jdeps (a)(d) | Retest |
+| C3 | `Storage.getObjects()` | call | 1 | jdeps (a) | Retest |
+| C4 | `Condition.And` / `Equals` / `Permission`, `Request`, `Columns.Include` | call / data | 1 | jdeps (a) | Retest |
+| C5 | `ResourceErrorHandler.toResponse()` | call (exception → HTTP 400 + message) | 1 | semgrep (g), jdeps (d) | Retest |
+| C6 | `ApiResourceConfig` (Jersey `packages(...)` scan) | configuration / reflection | 1 | jdeps (b) = 0 fan-in, code reading | Retest (route still resolves) |
+| C7 | `tc_devices.name` column | data | 1 | semgrep (e) | Retest (no schema change) |
+| C8 | `src/test/java/org/traccar/api/resource/DeviceResourceTest.java` | call (tests S1–S3) | 1 | test folder does not exist yet | **Modify (create)** |
+| C9 | traccar-web device edit form **(AI)** | call (HTTP POST/PUT `/api/devices`) | 1 | AI + `git submodule status` | Retest |
+| C10 | `UserResource` | co-change (17 of 46 commits) | 1 | git log | Retest only — likely FP |
+| C11 | `DatabaseStorage.getObjectsStream()` / `formatCondition()` / `formatPermissionQuery()` | call (via C3/C4) | 2 | code reading, git co-change (8) | Retest |
+| C12 | `MemoryStorage.checkCondition()` / `checkPermission()` (when `database.memory=true`) | call (via C3) + configuration (`MainModule.provideStorage`) | 2 | semgrep (f), code reading | Retest (possible DIS) |
+| C13 | `tc_user_device`, `tc_user_group`, `tc_groups` | data (via `Condition.Permission`) | 2 | B4 hand trace | Retest |
+| C14 | `LogAction.create/edit`, `CacheManager`, `ConnectionManager.invalidatePermission` | call (via C1, after the insert) | 2 | code reading, git co-change (7–10) | Retest (rejected request must not log or touch cache) |
+| C15 | External REST API clients **(AI)** | call (HTTP) via C5 | 2 | AI + `openapi.yaml` | Retest / note in CHANGELOG |
+| C16 | traccar-web error display / translations **(AI)** | call via C9 | 2 | AI | Retest |
+| C17 | `ConnectionManager.addUnknownDevice()` | data (writes `name`) | 2 | semgrep (c) | None — likely FP |
+| C18 | 12 report/forwarder/share classes + 250 notification templates reading `device.name` | data (read only) | 2 | semgrep (d) | None — likely FP |
+| C19 | Database collation (MySQL CI vs H2/PostgreSQL CS) **(AI)** | configuration (via C11) | 3 | AI, checked in `DatabaseStorage:307-312` | Retest on H2 **and** MySQL |
+
+Ripple-effect graph (arrows go from the SIS outward, in the direction the change propagates; line style = dependency type):
