@@ -481,7 +481,6 @@ public class TeltonikaProtocolDecoder extends BaseProtocolDecoder {
                 position.setSpeed(UnitsConverter.knotsFromKph(speed));
             } else {
                 getLastLocation(position, position.getDeviceTime());
-                position.setValid(false);
             }
 
             position.set(Position.KEY_EVENT, readExtByte(buf, codec, CODEC_8_EXT, CODEC_16));
