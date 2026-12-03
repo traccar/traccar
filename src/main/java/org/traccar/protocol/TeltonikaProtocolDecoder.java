@@ -222,7 +222,7 @@ public class TeltonikaProtocolDecoder extends BaseProtocolDecoder {
         register(68, fmbXXX.or(ftXXX), (p, b) -> p.set("batteryCurrent", b.readUnsignedShort() / 1000.0));
         register(69, fmbXXX.and(fmb6XX.negate()), (p, b) -> {
             int status = b.readUnsignedByte();
-            if (status == 2) {
+            if (status == 2 || status == 4) {
                 p.setValid(false);
             }
             p.set(Position.PREFIX_IO + 69, status);
