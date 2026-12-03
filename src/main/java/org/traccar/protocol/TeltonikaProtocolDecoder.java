@@ -463,17 +463,25 @@ public class TeltonikaProtocolDecoder extends BaseProtocolDecoder {
 
             position.set("priority", buf.readUnsignedByte());
 
-            position.setLongitude(buf.readInt() / 10000000.0);
-            position.setLatitude(buf.readInt() / 10000000.0);
-            position.setAltitude(buf.readShort());
-            position.setCourse(buf.readUnsignedShort());
-
+            int longitude = buf.readInt();
+            int latitude = buf.readInt();
+            int altitude = buf.readShort();
+            int course = buf.readUnsignedShort();
             int satellites = buf.readUnsignedByte();
+            int speed = buf.readUnsignedShort();
+
             position.set(Position.KEY_SATELLITES, satellites);
 
-            position.setValid(satellites != 0);
-
-            position.setSpeed(UnitsConverter.knotsFromKph(buf.readUnsignedShort()));
+            if (latitude != Integer.MAX_VALUE) {
+                position.setLongitude(longitude / 10000000.0);
+                position.setLatitude(latitude / 10000000.0);
+                position.setAltitude(altitude);
+                position.setCourse(course);
+                position.setValid(satellites != 0);
+                position.setSpeed(UnitsConverter.knotsFromKph(speed));
+            } else {
+                getLastLocation(position, position.getDeviceTime());
+            }
 
             position.set(Position.KEY_EVENT, readExtByte(buf, codec, CODEC_8_EXT, CODEC_16));
             if (codec == CODEC_16) {
