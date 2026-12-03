@@ -72,7 +72,7 @@ public final class PositionUtil {
                 new Condition.And(
                         new Condition.Equals("deviceId", deviceId),
                         new Condition.Between("fixTime", from, to)),
-                new Order("fixTime", false, limit, offset)));
+                new Order(List.of("fixTime", "id"), false, limit, offset)));
     }
 
     public static Position getEdgePosition(
@@ -82,7 +82,7 @@ public final class PositionUtil {
                 new Condition.And(
                         new Condition.Equals("deviceId", deviceId),
                         new Condition.Between("fixTime", from, to)),
-                new Order("fixTime", end, 1)));
+                new Order(List.of("fixTime", "id"), end, 1, 0)));
     }
 
     public static Position getLatestPosition(Storage storage, long deviceId) throws StorageException {
