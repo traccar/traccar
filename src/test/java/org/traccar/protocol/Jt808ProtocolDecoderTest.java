@@ -12,6 +12,10 @@ public class Jt808ProtocolDecoderTest extends ProtocolTest {
         var decoder = inject(new Jt808ProtocolDecoder(null));
 
         verifyDecode(decoder, binary(
+                "7e02000056012345678901072b000008000004000b0157faf806cc628900280000000026120218392601040000000030011331010f14040000000515040000001e17020001eb095554432d30363a3030e81120050e200102007a000601040007020007b67e"),
+                position().attribute("videoSignalLoss", 0x1EL));
+
+        verifyDecode(decoder, binary(
                 "7e09000015002025320212000f8328323032353332303231322c5034332c312c3029c97e"),
                 position(Checks.ATTRIBUTES).attribute(Position.KEY_RESULT, "(2025320212,P43,1,0)"));
 
