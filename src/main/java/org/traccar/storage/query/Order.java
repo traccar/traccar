@@ -28,6 +28,10 @@ public class Order {
         this(column, false, 0, 0);
     }
 
+    public Order(List<String> columns) {
+        this(columns, false, 0, 0);
+    }
+
     public Order(String column, boolean descending, int limit) {
         this(column, descending, limit, 0);
     }

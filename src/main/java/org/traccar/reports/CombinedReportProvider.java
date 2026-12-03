@@ -65,7 +65,7 @@ public class CombinedReportProvider {
                     new Condition.And(
                             new Condition.Equals("deviceId", device.getId()),
                             new Condition.Between("eventTime", from, to)),
-                    new Order("eventTime")));
+                    new Order(List.of("eventTime", "id"))));
             item.setEvents(events.stream()
                     .filter(e -> e.getPositionId() > 0 && !EXCLUDE_TYPES.contains(e.getType()))
                     .toList());
