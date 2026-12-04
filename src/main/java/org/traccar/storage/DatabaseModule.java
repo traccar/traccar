@@ -79,8 +79,6 @@ public class DatabaseModule extends AbstractModule {
         }
         hikariConfig.setMaximumPoolSize(config.getInteger(Keys.DATABASE_MAX_POOL_SIZE));
 
-        DataSource dataSource = new HikariDataSource(hikariConfig);
-
         String changelog = config.getString(Keys.DATABASE_CHANGELOG);
         if (changelog != null && !changelog.isEmpty()) {
 
@@ -108,7 +106,7 @@ public class DatabaseModule extends AbstractModule {
             }
         }
 
-        return dataSource;
+        return new HikariDataSource(hikariConfig);
     }
 
 }
