@@ -820,9 +820,6 @@ public class Jt808ProtocolDecoder extends BaseProtocolDecoder {
                 case 0x15:
                     position.set("videoSignalLoss", buf.readUnsignedInt());
                     break;
-                case 0x16:
-                    position.set("videoOcclusion", buf.readUnsignedInt());
-                    break;
                 case 0x25:
                     position.set(Position.KEY_INPUT, buf.readUnsignedInt());
                     break;
