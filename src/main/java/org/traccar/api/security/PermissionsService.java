@@ -182,12 +182,16 @@ public class PermissionsService {
 
     public void checkUserUpdate(long userId, User before, User after) throws StorageException, SecurityException {
         if (before.getAdministrator() != after.getAdministrator()
+                || before.getTemporary() != after.getTemporary()
                 || before.getDeviceLimit() != after.getDeviceLimit()
                 || before.getUserLimit() != after.getUserLimit()
                 || !Objects.equals(before.getLogin(), after.getLogin())) {
             checkAdmin(userId);
         }
         User user = userId > 0 ? getUser(userId) : null;
+        if (!after.getTemporary() && after.getEmail().contains(":")) {
+            throw new IllegalArgumentException();
+        }
         if (user != null && user.getExpirationTime() != null
                 && (before.getId() == 0 || !Objects.equals(before.getExpirationTime(), after.getExpirationTime()))
                 && (after.getExpirationTime() == null

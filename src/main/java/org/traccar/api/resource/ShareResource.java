@@ -84,15 +84,15 @@ public class ShareResource extends BaseResource {
                         new Condition.Equals("id", id),
                         new Condition.Permission(User.class, user.getId(), clazz))));
 
-        String shareEmail;
-        if (clazz == Device.class) {
-            shareEmail = user.getEmail() + ":" + ((Device) object).getUniqueId();
-        } else {
-            shareEmail = user.getEmail() + ":" + clazz.getSimpleName().toLowerCase(Locale.ROOT) + ":" + object.getId();
-        }
+        String shareEmail = "user:" + user.getId() + ":"
+                + clazz.getSimpleName().toLowerCase(Locale.ROOT) + ":" + object.getId();
 
         User share = storage.getObject(User.class, new Request(
-                new Columns.All(), new Condition.Equals("email", shareEmail.toLowerCase(Locale.ROOT))));
+                new Columns.All(), new Condition.Equals("email", shareEmail)));
+
+        if (share != null && !share.getTemporary()) {
+            throw new SecurityException("Invalid share user");
+        }
 
         if (share == null) {
             if (!create) {
