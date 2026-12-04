@@ -19,6 +19,8 @@ import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufUtil;
 import io.netty.buffer.Unpooled;
 import io.netty.channel.Channel;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.traccar.BaseProtocol;
 import org.traccar.BaseProtocolDecoder;
 import org.traccar.NetworkMessage;
@@ -53,6 +55,8 @@ import java.util.Set;
 import java.util.TimeZone;
 
 public class Jt808ProtocolDecoder extends BaseProtocolDecoder {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(Jt808ProtocolDecoder.class);
 
     private static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter
             .ofPattern("yyyyMMddHHmmss").withZone(ZoneOffset.UTC);
@@ -1654,11 +1658,16 @@ public class Jt808ProtocolDecoder extends BaseProtocolDecoder {
         while (buf.readableBytes() > 2) {
             int length = type == MSG_LOCATION_BATCH_2 ? buf.readUnsignedByte() : buf.readUnsignedShort();
             ByteBuf fragment = buf.readSlice(length);
-            Position position = decodeLocation(deviceSession, fragment);
-            if (locationType > 0) {
-                position.set(Position.KEY_ARCHIVE, true);
+            try {
+                Position position = decodeLocation(deviceSession, fragment);
+                if (locationType > 0) {
+                    position.set(Position.KEY_ARCHIVE, true);
+                }
+                positions.add(position);
+            } catch (RuntimeException e) {
+                LOGGER.warn("Skipping invalid location batch item for device {}",
+                        deviceSession.getDeviceId(), e);
             }
-            positions.add(position);
         }
 
         return positions;
