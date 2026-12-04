@@ -39,6 +39,9 @@ public class McpServerHolder implements AutoCloseable {
     private static final McpSchema.ToolAnnotations READ_ONLY_ANNOTATIONS = new McpSchema.ToolAnnotations(
             null, true, false, true, false, null);
 
+    private static final McpSchema.ToolAnnotations WRITE_ANNOTATIONS = new McpSchema.ToolAnnotations(
+            null, false, true, false, true, null);
+
     private final McpApiInvoker apiInvoker;
 
     private final HttpServletStreamableServerTransportProvider transport;
@@ -88,7 +91,7 @@ public class McpServerHolder implements AutoCloseable {
 
         var toolSchema = McpSchema.Tool.builder(tool.name(), tool.inputSchema())
                 .title(tool.title())
-                .annotations(READ_ONLY_ANNOTATIONS)
+                .annotations(tool.method().equals("get") ? READ_ONLY_ANNOTATIONS : WRITE_ANNOTATIONS)
                 .build();
 
         return McpServerFeatures.AsyncToolSpecification.builder()
@@ -97,7 +100,8 @@ public class McpServerHolder implements AutoCloseable {
                     try {
                         String authorization =
                                 (String) context.transportContext().get(McpAuthFilter.ATTRIBUTE_AUTHORIZATION);
-                        String body = apiInvoker.get(tool.path(), request.arguments(), authorization);
+                        String body = apiInvoker.invoke(
+                                tool.method(), tool.path(), request.arguments(), authorization);
                         return Mono.just(McpSchema.CallToolResult.builder().addTextContent(body).build());
                     } catch (RuntimeException e) {
                         return Mono.just(McpSchema.CallToolResult.builder()
