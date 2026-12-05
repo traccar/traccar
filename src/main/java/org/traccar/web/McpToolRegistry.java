@@ -30,7 +30,8 @@ import java.util.Map;
 @Singleton
 public class McpToolRegistry {
 
-    public record McpApiTool(String name, String title, String path, Map<String, Object> inputSchema) {
+    public record McpApiTool(
+            String name, String title, String method, String path, Map<String, Object> inputSchema) {
     }
 
     private final List<McpApiTool> tools = new ArrayList<>();
@@ -44,15 +45,17 @@ public class McpToolRegistry {
         try (InputStream input = getClass().getClassLoader().getResourceAsStream("openapi.yaml")) {
             JsonNode root = yamlMapper.readTree(input);
             for (Map.Entry<String, JsonNode> pathEntry : root.get("paths").properties()) {
-                JsonNode operation = pathEntry.getValue().get("get");
-                if (operation != null && operation.path("x-mcp").asBoolean(false)) {
-                    tools.add(parseTool(pathEntry.getKey(), operation));
+                for (Map.Entry<String, JsonNode> operationEntry : pathEntry.getValue().properties()) {
+                    JsonNode operation = operationEntry.getValue();
+                    if (operation.path("x-mcp").asBoolean(false)) {
+                        tools.add(parseTool(root, operationEntry.getKey(), pathEntry.getKey(), operation));
+                    }
                 }
             }
         }
     }
 
-    private McpApiTool parseTool(String path, JsonNode operation) {
+    private McpApiTool parseTool(JsonNode root, String method, String path, JsonNode operation) {
         Map<String, Object> properties = new LinkedHashMap<>();
         List<String> required = new ArrayList<>();
         for (JsonNode parameter : operation.path("parameters")) {
@@ -62,6 +65,17 @@ public class McpToolRegistry {
                 required.add(name);
             }
         }
+        JsonNode requestBody = operation.path("requestBody");
+        JsonNode bodySchema = requestBody.path("content").path("application/json").path("schema");
+        if (!bodySchema.isMissingNode()) {
+            if (bodySchema.has("$ref")) {
+                bodySchema = root.at(bodySchema.get("$ref").asText().substring(1));
+            }
+            properties.put("body", bodySchema);
+            if (requestBody.path("required").asBoolean(false)) {
+                required.add("body");
+            }
+        }
         Map<String, Object> inputSchema = new LinkedHashMap<>();
         inputSchema.put("type", "object");
         inputSchema.put("properties", properties);
@@ -69,7 +83,8 @@ public class McpToolRegistry {
             inputSchema.put("required", required);
         }
         return new McpApiTool(
-                operation.get("operationId").asText(), operation.path("summary").asText(""), path, inputSchema);
+                operation.get("operationId").asText(), operation.path("summary").asText(""),
+                method, path, inputSchema);
     }
 
     private Map<String, Object> parseParameterSchema(JsonNode schema) {

@@ -15,6 +15,8 @@
  */
 package org.traccar.web;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.glassfish.jersey.internal.MapPropertiesDelegate;
 import org.glassfish.jersey.server.ApplicationHandler;
 import org.glassfish.jersey.server.ContainerRequest;
@@ -22,22 +24,32 @@ import org.glassfish.jersey.server.ContainerResponse;
 import org.glassfish.jersey.server.ResourceConfig;
 import org.traccar.api.ApiResourceConfig;
 
+import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 import jakarta.ws.rs.core.HttpHeaders;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.UriBuilder;
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ExecutionException;
 
 @Singleton
 public class McpApiInvoker {
 
+    private final ObjectMapper objectMapper;
+
     private volatile ApplicationHandler applicationHandler;
+
+    @Inject
+    public McpApiInvoker(ObjectMapper objectMapper) {
+        this.objectMapper = objectMapper;
+    }
 
     private ApplicationHandler getApplicationHandler() {
         ApplicationHandler result = applicationHandler;
@@ -54,20 +66,27 @@ public class McpApiInvoker {
         return result;
     }
 
-    public String get(String path, Map<String, Object> arguments, String authorization) {
+    public String invoke(String method, String path, Map<String, Object> arguments, String authorization) {
         URI baseUri = URI.create("http://mcp-loopback.invalid/api/");
         UriBuilder uriBuilder = UriBuilder.fromUri(baseUri).path(path);
         for (Map.Entry<String, Object> entry : arguments.entrySet()) {
-            List<?> values = entry.getValue() instanceof List<?> list ? list : List.of(entry.getValue());
-            uriBuilder.queryParam(entry.getKey(), values.toArray());
+            if (!entry.getKey().equals("body")) {
+                List<?> values = entry.getValue() instanceof List<?> list ? list : List.of(entry.getValue());
+                uriBuilder.queryParam(entry.getKey(), values.toArray());
+            }
         }
         ContainerRequest containerRequest = new ContainerRequest(
-                baseUri, uriBuilder.build(), "GET", null, new MapPropertiesDelegate(), null);
+                baseUri, uriBuilder.build(), method.toUpperCase(Locale.ROOT), null, new MapPropertiesDelegate(), null);
         containerRequest.header(HttpHeaders.AUTHORIZATION, authorization);
         containerRequest.header(HttpHeaders.ACCEPT, MediaType.APPLICATION_JSON);
 
         ByteArrayOutputStream responseBody = new ByteArrayOutputStream();
         try {
+            if (arguments.containsKey("body")) {
+                containerRequest.header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON);
+                containerRequest.setEntityStream(
+                        new ByteArrayInputStream(objectMapper.writeValueAsBytes(arguments.get("body"))));
+            }
             ContainerResponse response = getApplicationHandler().apply(containerRequest, responseBody).get();
             if (response.getStatusInfo().getFamily() != Response.Status.Family.SUCCESSFUL) {
                 throw new RuntimeException(
@@ -75,7 +94,7 @@ public class McpApiInvoker {
                                 + responseBody.toString(StandardCharsets.UTF_8));
             }
             return responseBody.toString(StandardCharsets.UTF_8);
-        } catch (InterruptedException | ExecutionException e) {
+        } catch (JsonProcessingException | InterruptedException | ExecutionException e) {
             throw new RuntimeException(e);
         }
     }
