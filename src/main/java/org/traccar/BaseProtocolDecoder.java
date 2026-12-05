@@ -127,7 +127,7 @@ public abstract class BaseProtocolDecoder extends ExtendedObjectDecoder {
         return mediaBuffer;
     }
 
-    private void releaseMediaBuffer() {
+    protected void releaseMediaBuffer() {
         if (mediaBuffer != null) {
             mediaBuffer.release();
             mediaBuffer = null;
