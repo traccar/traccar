@@ -33,6 +33,7 @@ import java.util.Collection;
 import java.util.Comparator;
 import java.util.Date;
 import java.util.HashMap;
+import java.util.List;
 import java.util.stream.Stream;
 
 public class GeofenceReportProvider {
@@ -56,7 +57,7 @@ public class GeofenceReportProvider {
                                 new Condition.Or(
                                         new Condition.Equals("type", Event.TYPE_GEOFENCE_ENTER),
                                         new Condition.Equals("type", Event.TYPE_GEOFENCE_EXIT)))),
-                new Order("eventTime")));
+                new Order(List.of("eventTime", "id"))));
     }
 
     public Collection<GeofenceReportItem> getObjects(

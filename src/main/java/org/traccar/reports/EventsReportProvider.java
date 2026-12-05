@@ -68,7 +68,7 @@ public class EventsReportProvider {
                 new Condition.And(
                         new Condition.Equals("deviceId", deviceId),
                         new Condition.Between("eventTime", from, to)),
-                new Order("eventTime")));
+                new Order(List.of("eventTime", "id"))));
     }
 
     private boolean filterType(Collection<String> types, Collection<String> alarms, Event event) {

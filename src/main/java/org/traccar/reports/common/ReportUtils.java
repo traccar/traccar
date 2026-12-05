@@ -464,7 +464,7 @@ public class ReportUtils {
                         new Condition.Or(
                                 new Condition.Equals("type", Event.TYPE_DEVICE_MOVING),
                                 new Condition.Equals("type", Event.TYPE_DEVICE_STOPPED)))),
-                new Order("eventTime")));
+                new Order(List.of("eventTime", "id"))));
 
         Position startPosition = PositionUtil.getEdgePosition(storage, device.getId(), from, to, false);
         if (startPosition != null && startPosition.getBoolean(Position.KEY_MOTION) != trips) {

@@ -393,10 +393,7 @@ public class DatabaseStorage extends Storage {
         StringBuilder result = new StringBuilder();
         if (order != null) {
             result.append(" ORDER BY ");
-            result.append(order.getColumn());
-            if (order.getDescending()) {
-                result.append(" DESC");
-            }
+            result.append(formatColumns(order.getColumns(), c -> order.getDescending() ? c + " DESC" : c));
             if (order.getLimit() > 0) {
                 if (databaseType.equals("Microsoft SQL Server")) {
                     result.append(" OFFSET ");

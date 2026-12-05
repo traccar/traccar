@@ -15,9 +15,11 @@
  */
 package org.traccar.storage.query;
 
+import java.util.List;
+
 public class Order {
 
-    private final String column;
+    private final List<String> columns;
     private final boolean descending;
     private final int limit;
     private final int offset;
@@ -26,19 +28,27 @@ public class Order {
         this(column, false, 0, 0);
     }
 
+    public Order(List<String> columns) {
+        this(columns, false, 0, 0);
+    }
+
     public Order(String column, boolean descending, int limit) {
         this(column, descending, limit, 0);
     }
 
     public Order(String column, boolean descending, int limit, int offset) {
-        this.column = column;
+        this(List.of(column), descending, limit, offset);
+    }
+
+    public Order(List<String> columns, boolean descending, int limit, int offset) {
+        this.columns = columns;
         this.descending = descending;
         this.limit = limit;
         this.offset = offset;
     }
 
-    public String getColumn() {
-        return column;
+    public List<String> getColumns() {
+        return columns;
     }
 
     public boolean getDescending() {
