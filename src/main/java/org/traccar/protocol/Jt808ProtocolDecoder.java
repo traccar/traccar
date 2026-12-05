@@ -1668,7 +1668,6 @@ public class Jt808ProtocolDecoder extends BaseProtocolDecoder {
 
         int type = buf.readUnsignedByte();
 
-        // 0x83: Huabao e-lock reply to a text command, e.g. "(2025320212,P43,1,0)" after an unlock
         if (type == 0x01 || type == 0x04 || type == 0x83) {
 
             int length = buf.readableBytes() - 2;
