@@ -1668,7 +1668,7 @@ public class Jt808ProtocolDecoder extends BaseProtocolDecoder {
 
         int type = buf.readUnsignedByte();
 
-        if (type == 0x01 || type == 0x04) {
+        if (type == 0x01 || type == 0x04 || type == 0x83) {
 
             int length = buf.readableBytes() - 2;
             if (BufferUtil.isPrintable(buf, length)) {
