@@ -52,7 +52,7 @@ public class Gl200TextProtocolDecoder extends BaseProtocolDecoder {
     private static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter
             .ofPattern("yyyyMMddHHmmss").withZone(ZoneOffset.UTC);
 
-    private static final String MODELS_NO_LOCATION_EXTRAS = "GL320M|GT500MA|GT501|ATWG7|ATPLUS";
+    private static final String MODELS_NO_LOCATION_EXTRAS = "GL30MEU|GL320M|GT500MA|GT501|ATWG7|ATPLUS";
 
     private static final Map<String, String> PROTOCOL_MODELS = Map.ofEntries(
             Map.entry("02", "GL200"),
@@ -92,6 +92,7 @@ public class Gl200TextProtocolDecoder extends BaseProtocolDecoder {
             Map.entry("5E", "GV500MAP"),
             Map.entry("6E", "GV310LAU"),
             Map.entry("74", "GV350CEU"),
+            Map.entry("97", "GL30MEU"),
             Map.entry("BD", "CV200"),
             Map.entry("C2", "GV600M"),
             Map.entry("C3", "GL320M"),
@@ -400,7 +401,7 @@ public class Gl200TextProtocolDecoder extends BaseProtocolDecoder {
         }
     }
 
-    private int decodeLocation(Position position, String model, String[] v, int index) {
+    private int decodeLocation(Position position, String model, String[] v, int index, boolean hasNetwork) {
         Double hdop = v[index++].isEmpty() ? null : Double.parseDouble(v[index - 1]);
         position.set(Position.KEY_HDOP, hdop);
 
@@ -417,6 +418,10 @@ public class Gl200TextProtocolDecoder extends BaseProtocolDecoder {
         } else {
             index += 3;
             getLastLocation(position, null);
+        }
+
+        if (!hasNetwork) {
+            return index;
         }
 
         Network network = new Network();
@@ -454,11 +459,11 @@ public class Gl200TextProtocolDecoder extends BaseProtocolDecoder {
             position.setNetwork(network);
         }
 
-        if (model.matches("GL5.*|GT500MA|GT501|ATWG7|ATPLUS")) {
+        if (model.matches("GL30MEU|GL5.*|GT500MA|GT501|ATWG7|ATPLUS")) {
             if (!v[index++].isEmpty() && !model.equals("ATPLUS")) {
                 position.set(Position.KEY_RSSI, Integer.parseInt(v[index - 1]));
             }
-            if (model.startsWith("GL5")) {
+            if (model.matches("GL5.*|GL30MEU")) {
                 index += 1; // csq ber
             }
         }
@@ -943,7 +948,8 @@ public class Gl200TextProtocolDecoder extends BaseProtocolDecoder {
                 if (model.equals("GT501")) {
                     position.set(Position.KEY_SATELLITES, Integer.parseInt(v[index++]));
                 }
-                index = decodeLocation(position, model, v, index);
+                boolean hasNetwork = !model.equals("GL30MEU") || positions.size() == count - 1;
+                index = decodeLocation(position, model, v, index, hasNetwork);
             } else {
                 getLastLocation(position, null);
             }
@@ -981,17 +987,19 @@ public class Gl200TextProtocolDecoder extends BaseProtocolDecoder {
             return positions;
         }
 
-        if (power != null && power > 0) {
+        if (!model.equals("GL30MEU") && power != null && power > 0) {
             position.set(Position.KEY_POWER, power);
         }
 
-        if (!model.startsWith("GL5")) {
+        if (model.equals("GL30MEU")) {
+            position.set(Position.KEY_BATTERY, v[index++].isEmpty() ? null : Integer.parseInt(v[index - 1]) / 1000.0);
+        } else if (!model.matches("GL5.*|GL30MEU")) {
             position.set(Position.KEY_ODOMETER, v[index++].isEmpty() ? null : Double.parseDouble(v[index - 1]) * 1000);
         }
         if (index == v.length - 2) {
             return positions;
         }
-        if (!model.startsWith("GL5") && !model.equals("GL320M")) {
+        if (!model.matches("GL5.*|GL30MEU") && !model.equals("GL320M")) {
             position.set(Position.KEY_HOURS, parseHours(v[index++]));
             if (!model.startsWith("GV50M") && !v[index++].isEmpty()) {
                 decodeAnalog(position, 1, v[index - 1]);
@@ -1012,13 +1020,13 @@ public class Gl200TextProtocolDecoder extends BaseProtocolDecoder {
             index += 1; // reserved
         }
 
-        if (model.startsWith("GL5")) {
+        if (model.matches("GL5.*|GL30MEU")) {
             position.set(Position.KEY_BATTERY_LEVEL, v[index++].isEmpty() ? null : Integer.parseInt(v[index - 1]));
             index += 1; // mode selection
             position.set(Position.KEY_MOTION, v[index++].isEmpty() ? null : Integer.parseInt(v[index - 1]) > 0);
             if (!extended && model.equals("GL53MG")) {
                 index += 2; // radio access technology and band
-            } else if (!extended && !v[index++].isEmpty()) {
+            } else if (!extended && !model.equals("GL30MEU") && !v[index++].isEmpty()) {
                 position.set(Position.PREFIX_TEMP + 1, Double.parseDouble(v[index - 1]));
             }
         } else if (model.equals("GV200")) {
@@ -1196,7 +1204,7 @@ public class Gl200TextProtocolDecoder extends BaseProtocolDecoder {
         }
         index += 1; // duration of ignition on/off
 
-        index = decodeLocation(position, model, v, index);
+        index = decodeLocation(position, model, v, index, true);
 
         position.set(Position.KEY_IGNITION, type.contains("GN"));
         position.set(Position.KEY_HOURS, parseHours(v[index++]));
@@ -1672,7 +1680,7 @@ public class Gl200TextProtocolDecoder extends BaseProtocolDecoder {
         if (v.length == 7) {
             getLastLocation(position, time);
         } else {
-            decodeLocation(position, model, v, index);
+            decodeLocation(position, model, v, index, true);
             if (ignoreFixTime) {
                 position.setTime(time);
             } else {
