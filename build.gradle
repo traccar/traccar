@@ -100,6 +100,7 @@ dependencies {
     implementation "io.netty:netty-transport"
     implementation "org.slf4j:slf4j-jdk14:2.0.20"
     implementation "com.google.guava:guava:33.8.0-jre"
+    implementation "com.bucket4j:bucket4j_jdk17-core:8.17.0"
     implementation "com.google.inject:guice:$guiceVersion"
     implementation "com.google.inject.extensions:guice-servlet:$guiceVersion"
     implementation "org.glassfish:jakarta.json:2.0.1"

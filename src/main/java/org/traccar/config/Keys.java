@@ -1604,6 +1604,33 @@ public final class Keys {
             List.of(KeyType.CONFIG));
 
     /**
+     * Per-user report token bucket capacity, refilled gradually over one minute.
+     * Applies to authenticated API requests with both from and to query parameters, per server instance.
+     * Set to 0 to disable.
+     */
+    public static final ConfigKey<Integer> REPORT_RATE_LIMIT_MINUTE = new IntegerConfigKey(
+            "report.rateLimit.minute",
+            List.of(KeyType.CONFIG));
+
+    /**
+     * Per-user report token bucket capacity, refilled gradually over one hour.
+     * Applies to authenticated API requests with both from and to query parameters, per server instance.
+     * Set to 0 to disable.
+     */
+    public static final ConfigKey<Integer> REPORT_RATE_LIMIT_HOUR = new IntegerConfigKey(
+            "report.rateLimit.hour",
+            List.of(KeyType.CONFIG));
+
+    /**
+     * Per-user report token bucket capacity, refilled gradually over one day.
+     * Applies to authenticated API requests with both from and to query parameters, per server instance.
+     * Set to 0 to disable.
+     */
+    public static final ConfigKey<Integer> REPORT_RATE_LIMIT_DAY = new IntegerConfigKey(
+            "report.rateLimit.day",
+            List.of(KeyType.CONFIG));
+
+    /**
      * Maximum time period for reports in seconds. Can be useful to prevent users from requesting unreasonably long
      * reports. By default, there is no limit.
      */
