@@ -70,11 +70,10 @@ public class McpApiInvoker {
         URI baseUri = URI.create("http://mcp-loopback.invalid/api/");
         UriBuilder uriBuilder = UriBuilder.fromUri(baseUri).path(path);
         for (Map.Entry<String, Object> entry : arguments.entrySet()) {
-            if (entry.getKey().equals("body")) {
-                continue;
+            if (!entry.getKey().equals("body")) {
+                List<?> values = entry.getValue() instanceof List<?> list ? list : List.of(entry.getValue());
+                uriBuilder.queryParam(entry.getKey(), values.toArray());
             }
-            List<?> values = entry.getValue() instanceof List<?> list ? list : List.of(entry.getValue());
-            uriBuilder.queryParam(entry.getKey(), values.toArray());
         }
         ContainerRequest containerRequest = new ContainerRequest(
                 baseUri, uriBuilder.build(), method.toUpperCase(Locale.ROOT), null, new MapPropertiesDelegate(), null);

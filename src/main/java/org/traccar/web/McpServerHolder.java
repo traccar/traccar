@@ -36,7 +36,7 @@ public class McpServerHolder implements AutoCloseable {
 
     public static final String PATH = "/api/mcp";
 
-    private static final McpSchema.ToolAnnotations READ_ONLY_ANNOTATIONS = new McpSchema.ToolAnnotations(
+    private static final McpSchema.ToolAnnotations READ_ANNOTATIONS = new McpSchema.ToolAnnotations(
             null, true, false, true, false, null);
 
     private static final McpSchema.ToolAnnotations WRITE_ANNOTATIONS = new McpSchema.ToolAnnotations(
@@ -91,7 +91,7 @@ public class McpServerHolder implements AutoCloseable {
 
         var toolSchema = McpSchema.Tool.builder(tool.name(), tool.inputSchema())
                 .title(tool.title())
-                .annotations(tool.method().equals("get") ? READ_ONLY_ANNOTATIONS : WRITE_ANNOTATIONS)
+                .annotations(tool.method().equals("get") ? READ_ANNOTATIONS : WRITE_ANNOTATIONS)
                 .build();
 
         return McpServerFeatures.AsyncToolSpecification.builder()
