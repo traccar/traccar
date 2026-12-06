@@ -142,11 +142,16 @@ public class NotificationManager {
                         return;
                     }
                     for (String notificator : notification.getNotificatorsTypes()) {
-                        notificatorManager.getNotificator(notificator).sendAsync(notification, user, event, position)
-                                .exceptionally(throwable -> {
-                                    LOGGER.warn("Notification failed", throwable);
-                                    return null;
-                                });
+                        try {
+                            notificatorManager.getNotificator(notificator)
+                                    .sendAsync(notification, user, event, position)
+                                    .exceptionally(throwable -> {
+                                        LOGGER.warn("Notification failed", throwable);
+                                        return null;
+                                    });
+                        } catch (RuntimeException error) {
+                            LOGGER.warn("Notification failed", error);
+                        }
                     }
                 });
             });
