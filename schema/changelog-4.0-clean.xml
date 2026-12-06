@@ -158,7 +158,7 @@
     </createTable>
 
     <createTable tableName="tc_events">
-      <column name="id" type="INT" autoIncrement="true">
+      <column name="id" type="BIGINT" autoIncrement="true">
         <constraints primaryKey="true" />
       </column>
       <column name="type" type="VARCHAR(128)">
@@ -168,7 +168,7 @@
         <constraints nullable="false" />
       </column>
       <column name="deviceid" type="INT" />
-      <column name="positionid" type="INT" />
+      <column name="positionid" type="BIGINT" />
       <column name="geofenceid" type="INT" />
       <column name="attributes" type="VARCHAR(4000)" />
       <column name="maintenanceid" type="INT" />
@@ -291,7 +291,7 @@
     </createTable>
 
     <createTable tableName="tc_positions">
-      <column name="id" type="INT" autoIncrement="true">
+      <column name="id" type="BIGINT" autoIncrement="true">
         <constraints primaryKey="true" />
       </column>
       <column name="protocol" type="VARCHAR(128)" />
