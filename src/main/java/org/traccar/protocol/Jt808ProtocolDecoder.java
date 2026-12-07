@@ -1110,6 +1110,7 @@ public class Jt808ProtocolDecoder extends BaseProtocolDecoder {
                                                 Position.KEY_CHARGE, buf.readUnsignedByte() == 0);
                                         case 0x0005 -> position.set(Position.KEY_ICCID,
                                                 ByteBufUtil.hexDump(buf.readSlice(10)).substring(0, 19));
+                                        case 0x0006 -> position.set("networkType", buf.readUnsignedByte());
                                         case 0x0007 -> position.set(
                                                 Position.KEY_HDOP, buf.readUnsignedShort() / 10.0);
                                         case 0x2001 -> position.set(
