@@ -271,6 +271,10 @@ public class WatchProtocolDecoder extends BaseProtocolDecoder {
 
             Position position = decodePosition(deviceSession, buf.toString(StandardCharsets.US_ASCII));
 
+            if (position != null && position.getNetwork() != null && type.endsWith("_LTE")) {
+                position.getNetwork().setRadioType("lte");
+            }
+
             if (type.startsWith("AL")) {
                 if (position != null && !position.hasAttribute(Position.KEY_ALARM)) {
                     position.addAlarm(Position.ALARM_GENERAL);
