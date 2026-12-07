@@ -1120,6 +1120,7 @@ public class Jt808ProtocolDecoder extends BaseProtocolDecoder {
                                 }
                             }
                             case 0x0001, 0x0C09 -> position.addAlarm(Position.ALARM_FAULT);
+                            case 0x0007, 0x0008, 0x0404 -> position.addAlarm(Position.ALARM_FATIGUE_DRIVING);
                             case 0x0400, 0x0412 -> position.addAlarm(Position.ALARM_ACCELERATION);
                             case 0x0401, 0x0413 -> position.addAlarm(Position.ALARM_BRAKING);
                             case 0x0402, 0x0414 -> position.addAlarm(Position.ALARM_CORNERING);
