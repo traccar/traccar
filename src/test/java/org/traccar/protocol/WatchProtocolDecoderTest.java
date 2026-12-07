@@ -6,11 +6,42 @@ import org.traccar.ProtocolTest;
 import org.traccar.database.MediaManager;
 import org.traccar.model.Position;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.mockito.Mockito.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 public class WatchProtocolDecoderTest extends ProtocolTest {
+
+    @Test
+    public void testRadioType() throws Exception {
+        var decoder = inject(new WatchProtocolDecoder(null));
+        String data = "071226,124855,V,0,N,0,E,0,0,0,0,51,100,33,0,00000000,"
+                + "1,0,262,1,12345,678901,142,0,0.0";
+
+        for (String type : new String[] {"UD_LTE", "UD", "AL_LTE"}) {
+            String payload = type + "," + (type.startsWith("AL")
+                    ? data.replace("00000000", "00010000") : data);
+            String message = String.format("[3G*1234567890*%04X*%s]", payload.length(), payload);
+            Position position = (Position) decoder.decode(null, null, buffer(message));
+
+            assertNotNull(position);
+            assertFalse(position.getValid());
+            assertNotNull(position.getNetwork());
+            assertEquals(type.endsWith("_LTE") ? "lte" : "gsm", position.getNetwork().getRadioType());
+            assertEquals(1, position.getNetwork().getCellTowers().size());
+            var tower = position.getNetwork().getCellTowers().iterator().next();
+            assertEquals(262, tower.getMobileCountryCode());
+            assertEquals(1, tower.getMobileNetworkCode());
+            assertEquals(12345, tower.getLocationAreaCode());
+            assertEquals(678901L, tower.getCellId());
+            if (type.startsWith("AL")) {
+                assertEquals(Position.ALARM_SOS, position.getAttributes().get(Position.KEY_ALARM));
+            }
+        }
+    }
 
     @Test
     public void testDecode() throws Exception {
