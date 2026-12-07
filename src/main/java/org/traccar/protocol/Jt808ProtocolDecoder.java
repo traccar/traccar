@@ -1426,7 +1426,7 @@ public class Jt808ProtocolDecoder extends BaseProtocolDecoder {
                         position.set(Position.KEY_HUMIDITY, buf.readUnsignedShort() / 10.0);
                     } else if (length >= 9) {
                         buf.skipBytes(length); // apn information
-                    } else {
+                    } else if (length >= 4) {
                         position.set(Position.KEY_BATTERY, buf.readUnsignedInt() / 1000.0);
                         if (length >= 5) {
                             short batteryStatus = buf.readUnsignedByte();
