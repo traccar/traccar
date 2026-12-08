@@ -12,6 +12,10 @@ public class MegastekProtocolDecoderTest extends ProtocolTest {
         var decoder = inject(new MegastekProtocolDecoder(null));
 
         verifyDecode(decoder, text(
+                "0190$MGV002,861234567890123,861234567890123,R,081226,000042,A,5231.64780,N,01323.48837,E,00,09,00,0.92,0.793,63.27,15.9,,262,01,05D8,1924F03,18,000,0000,0000,0,,44.9,39.1,,00000,087,Timer,,,0,,;!"),
+                position().attribute(Position.PREFIX_TEMP + 1, 44.9));
+
+        verifyDecode(decoder, text(
                 "$MGV002,123456789012345,Name1,R,160926,123456,V,5555.55555,N,00000.00000,E,00,00,00,0.00,,,,,262,02,B444,F44444,44,static,,,,,33.3,45.6,,00,100,Timer,def012345678:67|456789012345:87,,0,,;!"),
                 position().location("2026-09-16T12:34:56.000Z", false, 55.92593, 0));
 
@@ -30,10 +34,6 @@ public class MegastekProtocolDecoderTest extends ProtocolTest {
         verifyDecode(decoder, text(
                 "0226$MGV002,860537065044539,,S,020824,120719,V,5339.11529,N,01011.15575,E,00,00,00,99.9,3.255,,52.1,,262,01,FFFE,277A602,14,000,0000,0000,0,,,,,01000,078,Timer,dc15c8984804:65|50e63698d1d5:70|44053fdacd6e:73|e0516314f2a7:88,,0,,;!"),
                 position().attribute(Position.KEY_BATTERY_LEVEL, 78));
-
-        verifyDecode(decoder, text(
-                "0190$MGV002,861234567890123,861234567890123,R,081226,000042,A,5231.64780,N,01323.48837,E,00,09,00,0.92,0.793,63.27,15.9,,262,01,05D8,1924F03,18,000,0000,0000,0,,44.9,39.1,,00000,087,Timer,,,0,,;!"),
-                position().attribute(Position.PREFIX_TEMP + 1, 44.9));
 
         verifyDecode(decoder, text(
                 "$MGV002,860719020193193,,S,070521,160748,V,2255.09165,N,11404.01322,E,00,00,00,,,,,,,,,,,,,,,,,,,10,015,Restart;!"),
