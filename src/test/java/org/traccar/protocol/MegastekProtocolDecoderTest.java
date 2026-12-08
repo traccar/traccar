@@ -32,6 +32,10 @@ public class MegastekProtocolDecoderTest extends ProtocolTest {
                 position().attribute(Position.KEY_BATTERY_LEVEL, 78));
 
         verifyDecode(decoder, text(
+                "0190$MGV002,861234567890123,861234567890123,R,081226,000042,A,5231.64780,N,01323.48837,E,00,09,00,0.92,0.793,63.27,15.9,,262,01,05D8,1924F03,18,000,0000,0000,0,,44.9,39.1,,00000,087,Timer,,,0,,;!"),
+                position().attribute(Position.PREFIX_TEMP + 1, 44.9));
+
+        verifyDecode(decoder, text(
                 "$MGV002,860719020193193,,S,070521,160748,V,2255.09165,N,11404.01322,E,00,00,00,,,,,,,,,,,,,,,,,,,10,015,Restart;!"),
                 position());
 
