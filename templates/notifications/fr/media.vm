@@ -5,7 +5,7 @@
 <body>
 Appareil: $esc.html($device.name)<br>
 Type: $esc.html($event.getString('media'))<br>
-Fichier: <a href="$webUrl/api/media/$device.uniqueId/$esc.html($event.getString('file'))">$esc.html($event.getString('file'))</a><br>
+Fichier: <a href="$webUrl/api/media/$esc.html($device.uniqueId)/$esc.html($event.getString('file'))">$esc.html($event.getString('file'))</a><br>
 Heure: $dateTool.format('yyyy-MM-dd HH:mm:ss', $event.eventTime, $locale, $timezone)<br>
 Lien: <a href="$webUrl/event/$event.id">$webUrl/event/$event.id</a><br>
 <br>
