@@ -500,72 +500,105 @@ public class Gl200TextProtocolDecoder extends BaseProtocolDecoder {
         return index;
     }
 
-    private static final Pattern PATTERN_OBD = new PatternBuilder()
-            .text("+RESP:GTOBD,")
-            .expression("(?:.{6}|.{10})?,")      // protocol version
-            .number("(d{15}|x{14}),")            // imei
-            .expression("(?:[0-9A-Z]{17})?,")    // vin
-            .expression("[^,]{0,20},")           // device name
-            .expression("[01],")                 // report type
-            .number("x{1,8},")                   // report mask
-            .expression("(?:[0-9A-Z]{17})?,")    // vin
-            .number("[01],")                     // obd connect
-            .number("(?:d{1,5})?,")              // obd voltage
-            .number("(?:x{8})?,")                // support pids
-            .number("(d{1,5})?,")                // engine rpm
-            .number("(d{1,3})?,")                // speed
-            .number("(-?d{1,3})?,")              // coolant temp
-            .number("(d+.?d*|Inf|NaN)?,")        // fuel consumption
-            .number("(d{1,5})?,")                // dtcs cleared distance
-            .number("(?:d{1,5})?,")
-            .expression("([01])?,")              // obd connect
-            .number("(d{1,3})?,")                // number of dtcs
-            .number("(x*),")                     // dtcs
-            .number("(d{1,3})?,")                // throttle
-            .number("(?:d{1,3})?,")              // engine load
-            .number("(d{1,3})?,")                // fuel level
-            .expression("(?:[0-9A],)?")          // obd protocol
-            .number("(d+),")                     // odometer
-            .expression(PATTERN_LOCATION.pattern())
-            .number("(d{1,7}.d)?,")              // odometer
-            .number("(dddd)(dd)(dd)")            // date (yyyymmdd)
-            .number("(dd)(dd)(dd)").optional(2)  // time (hhmmss)
-            .text(",")
-            .number("(xxxx)")                    // count number
-            .text("$").optional()
-            .compile();
-
-    private Object decodeObd(Channel channel, SocketAddress remoteAddress, String sentence) {
-        Parser parser = new Parser(PATTERN_OBD, sentence);
-        Position position = initPosition(parser, channel, remoteAddress);
-        if (position == null) {
+    private Object decodeObd(Channel channel, SocketAddress remoteAddress, String[] v) {
+        DeviceSession deviceSession = getDeviceSession(channel, remoteAddress, v[2]);
+        if (deviceSession == null) {
             return null;
         }
 
-        position.set(Position.KEY_RPM, parser.nextInt());
-        position.set(Position.KEY_OBD_SPEED, parser.nextInt());
-        position.set(Position.PREFIX_TEMP + 1, parser.nextInt());
-        position.set(Position.KEY_FUEL_CONSUMPTION, parser.next());
-        position.set("dtcsClearedDistance", parser.nextInt());
-        if (parser.hasNext()) {
-            position.set("odbConnect", parser.nextInt() == 1);
+        Position position = new Position(getProtocolName());
+        position.setDeviceId(deviceSession.getDeviceId());
+        Date deviceTime = DateUtil.parse(DATE_FORMAT, v[v.length - 2]);
+        getLastLocation(position, deviceTime);
+
+        String model = getDeviceModel(deviceSession, v[1]);
+        long reportMask = Long.parseLong(v[6], 16);
+        int index = 11;
+        if (!v[index++].isEmpty()) {
+            position.set(Position.KEY_RPM, Integer.parseInt(v[index - 1]));
         }
-        position.set("dtcsNumber", parser.nextInt());
-        position.set("dtcsCodes", parser.next());
-        position.set(Position.KEY_THROTTLE, parser.nextInt());
-        position.set(Position.KEY_FUEL, parser.nextInt());
-        if (parser.hasNext()) {
-            position.set(Position.KEY_OBD_ODOMETER, parser.nextInt() * 1000);
+        if (!v[index++].isEmpty()) {
+            position.set(Position.KEY_OBD_SPEED, Integer.parseInt(v[index - 1]));
+        }
+        if (!v[index++].isEmpty()) {
+            position.set(Position.PREFIX_TEMP + 1, Integer.parseInt(v[index - 1]));
+        }
+        if (!v[index++].isEmpty()) {
+            position.set(Position.KEY_FUEL_CONSUMPTION, v[index - 1]);
+        }
+        if (!v[index++].isEmpty()) {
+            position.set("dtcsClearedDistance", Integer.parseInt(v[index - 1]));
+        }
+        index += 1; // mil activated distance
+        if (!v[index++].isEmpty()) {
+            position.set("odbConnect", Integer.parseInt(v[index - 1]) == 1);
+        }
+        if (!v[index++].isEmpty()) {
+            position.set("dtcsNumber", Integer.parseInt(v[index - 1]));
+        }
+        if (!v[index++].isEmpty()) {
+            position.set("dtcsCodes", v[index - 1]);
+        }
+        if (!v[index++].isEmpty()) {
+            position.set(Position.KEY_THROTTLE, Integer.parseInt(v[index - 1]));
+        }
+        if (!v[index++].isEmpty()) {
+            position.set(Position.KEY_ENGINE_LOAD, Integer.parseInt(v[index - 1]));
+        }
+        if (!v[index++].isEmpty()) {
+            position.set(Position.KEY_FUEL, Integer.parseInt(v[index - 1]));
+        }
+        if (BitUtil.check(reportMask, 16)) {
+            index += 1; // obd protocol
+        }
+        if (model.equals("GV500MAP")
+                ? BitUtil.check(reportMask, 17) || v[index].isEmpty() : BitUtil.check(reportMask, 19)) {
+            if (!v[index++].isEmpty()) {
+                position.set(Position.KEY_OBD_ODOMETER, Double.parseDouble(v[index - 1]) * 1000);
+            }
         }
 
-        decodeLocation(position, parser);
-
-        if (parser.hasNext()) {
-            position.set(Position.KEY_OBD_ODOMETER, (int) (parser.nextDouble() * 1000));
+        if (BitUtil.check(reportMask, 20)) {
+            if (!v[index].isEmpty()) {
+                position.set(Position.KEY_HDOP, Double.parseDouble(v[index]));
+            }
+            if (!v[index + 4].isEmpty() && !v[index + 5].isEmpty() && !v[index + 6].isEmpty()) {
+                position.setOutdated(false);
+                position.setValid(true);
+                if (!v[index + 1].isEmpty()) {
+                    position.setSpeed(UnitsConverter.knotsFromKph(Double.parseDouble(v[index + 1])));
+                }
+                if (!v[index + 2].isEmpty()) {
+                    position.setCourse(Double.parseDouble(v[index + 2]));
+                }
+                if (!v[index + 3].isEmpty()) {
+                    position.setAltitude(Double.parseDouble(v[index + 3]));
+                }
+                position.setLongitude(Double.parseDouble(v[index + 4]));
+                position.setLatitude(Double.parseDouble(v[index + 5]));
+                position.setTime(DateUtil.parse(DATE_FORMAT, v[index + 6]));
+            }
+            index += 7;
+        }
+        if (BitUtil.check(reportMask, 21)) {
+            if (!v[index].isEmpty() && !v[index + 1].isEmpty()
+                    && !v[index + 2].isEmpty() && !v[index + 3].isEmpty()) {
+                position.setNetwork(new Network(CellTower.from(
+                        Integer.parseInt(v[index]), Integer.parseInt(v[index + 1]),
+                        Integer.parseInt(v[index + 2], 16), Long.parseLong(v[index + 3], 16))));
+            }
+            index += 5; // gsm information and reserved
+        }
+        if (index < v.length - 2 && !v[index].isEmpty()) {
+            position.set(model.equals("GV500MAP") ? Position.KEY_ODOMETER : Position.KEY_OBD_ODOMETER,
+                    Double.parseDouble(v[index]) * 1000);
         }
 
-        decodeDeviceTime(position, parser);
-
+        if (ignoreFixTime) {
+            position.setTime(deviceTime);
+        } else {
+            position.setDeviceTime(deviceTime);
+        }
         return position;
     }
 
@@ -1828,7 +1861,7 @@ public class Gl200TextProtocolDecoder extends BaseProtocolDecoder {
         } else {
             result = switch (type) {
                 case "INF" -> decodeInf(channel, remoteAddress, values);
-                case "OBD" -> decodeObd(channel, remoteAddress, sentence);
+                case "OBD" -> decodeObd(channel, remoteAddress, values);
                 case "CAN" -> decodeCan(channel, remoteAddress, values);
                 case "FRI", "ERI", "GEO", "RTL", "DOG" -> decodeFri(channel, remoteAddress, values);
                 case "IGN", "IGF", "VGN", "VGF" -> decodeIgn(channel, remoteAddress, values, type);

@@ -12,6 +12,22 @@ public class Gl200TextProtocolDecoderTest extends ProtocolTest {
         var decoder = inject(new Gl200TextProtocolDecoder(null));
 
         verifyDecode(decoder, buffer(
+                "+RESP:GTOBD,5E0100,135790246854321,1G1JC5444R7252367,,0,1FFF,1G1JC5444R7252367,1,0,FFFFDFFF,8045,181,140,30,0,20,1,2,29008200,10,20,30,20130628044803,010F$"),
+                position(Checks.ATTRIBUTES).attribute(Position.KEY_OBD_ODOMETER, null));
+
+        verifyDecode(decoder, buffer(
+                "+RESP:GTOBD,5E0500,860000000000001,1HGCM82633A004352,,0,FFFF,1HGCM82633A004352,1,13998,981A81C0,1064,0,38,,245,0,0,0,,18,36,,,20261204154734,005B$"),
+                position(Checks.ATTRIBUTES).attribute(Position.KEY_RPM, 1064));
+
+        verifyDecode(decoder, buffer(
+                "+RESP:GTOBD,5E0500,860000000000001,1HGCM82633A004352,,0,32FFFF,1HGCM82633A004352,1,13905,981A81C0,892,0,60,,245,0,0,0,,17,34,,0.0,0,0.0,0,416.3,-0.127758,51.507351,20261204155214,0310,0410,1234,0ABCDEF0,00,20261204155216,006E$"),
+                position().attribute(Position.KEY_RPM, 892));
+
+        verifyDecode(decoder, buffer(
+                "+RESP:GTOBD,5E0500,860000000000001,1HGCM82633A004352,,0,31FFFF,1HGCM82633A004352,1,13698,981A81C0,2261,38,86,,271,0,0,0,,32,87,,33,,0,0.7,48,378.8,-0.127758,51.507351,20261205234712,0310,0410,1234,0ABCDEF0,00,20261205234712,0178$"),
+                position().attribute(Position.KEY_ENGINE_LOAD, 87));
+
+        verifyDecode(decoder, buffer(
                 "+RESP:GTFRI,970204,867963060000001,,0,0,1,0,0.5,151,311.4,11.000000,49.450000,20261203185215,0262,0002,ABCD,01234567,24,0,4008,88,1,,,20261204132226,2069$"),
                 position().location("2026-12-03T18:52:15Z", true, 49.45, 11.0)
                         .attribute(Position.KEY_BATTERY, 4.008)
@@ -499,7 +515,7 @@ public class Gl200TextProtocolDecoderTest extends ProtocolTest {
 
         verifyDecode(decoder, buffer(
                 "+RESP:GTOBD,360701,864251020253807,LSGTC58UX7Y067312,GV500,0,70FFFF,LSGTC58UX7Y067312,1,12309,983A8140,0,0,33,nan,,0,0,0,,10,0,,0,4.4,0,83.7,36.235142,49.967324,20170829112348,0255,0001,2760,9017,00,690.1,20170829112400,3456$"),
-                position());
+                position().attribute(Position.KEY_RPM, 0));
 
         verifyDecode(decoder, buffer(
                 "+RESP:GTERI,060502,861074023620928,,00000002,27822,10,1,1,0.0,84,2870.9,-78.531796,-0.277329,20170825045344,,,,,,0.0,01138:30:24,,,83,220104,2,1,28FF2776A2150308,1,FFAD,0,20170825045348,A88C$"),
@@ -663,7 +679,7 @@ public class Gl200TextProtocolDecoderTest extends ProtocolTest {
 
         verifyDecode(decoder, buffer(
                 "+RESP:GTOBD,360201,864251020186064,4T1BE46KX7U018210,,0,19FFFF,4T1BE46KX7U018210,1,14283,983901C0,799,36,18,,33792,0,0,0,,,38,,6,53557,0,0.0,0,219.5,-76.661456,39.832588,20160507132153,20160507132154,0230$"),
-                position());
+                position().attribute(Position.KEY_RPM, 799));
 
         verifyDecode(decoder, buffer(
                 "+RESP:GTFRI,360201,864251020186064,1G1JC5444R7252367,,12802,10,1,0,0.0,0,219.5,-76.661456,39.832588,20160507132235,,,,,,20460.9,00080:03:37,,,100,210000,791,,56,20160507132239,0233$"),
@@ -749,11 +765,11 @@ public class Gl200TextProtocolDecoderTest extends ProtocolTest {
 
         verifyDecode(decoder, buffer(
                 "+RESP:GTOBD,1F0109,864251020135483,,gv500,0,78FFFF,,1,12613,,,,,,,,,,,,,,1286,0,0.0,0,17.1,3.379630,6.529701,20150813074639,0621,0030,51C0,A2B3,00,0.0,20150813074641,A7E6$"),
-                position());
+                position().attribute(Position.KEY_RPM, null));
 
         verifyDecode(decoder, buffer(
                 "+RESP:GTOBD,1F0109,864251020135483,4T1BE46KX7U018210,gv500,0,78FFFF,4T1BE46KX7U018210,1,13411,981B81C0,787,3,43,,921,463,1,10,0300030103030304001200310351035203530354,20,55,,1286,0,6.5,74,21.6,3.379710,6.529714,20150813074824,0621,0030,51C0,A2B3,00,0.0,20150813074828,A7E9$"),
-                position());
+                position().attribute(Position.KEY_RPM, 787));
 
         verifyDecode(decoder, buffer(
                 "+RESP:GTSTT,1A0401,860599000508846,,41,0,0.0,84,107.5,-76.657998,39.497203,20150623160622,0310,0260,B435,3B81,,20150623160622,0F54$"),
