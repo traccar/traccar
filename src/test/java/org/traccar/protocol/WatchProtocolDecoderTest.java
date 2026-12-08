@@ -4,8 +4,6 @@ import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 import org.traccar.ProtocolTest;
 import org.traccar.database.MediaManager;
-import org.traccar.model.CellTower;
-import org.traccar.model.Network;
 import org.traccar.model.Position;
 
 import static org.mockito.Mockito.any;
@@ -19,12 +17,9 @@ public class WatchProtocolDecoderTest extends ProtocolTest {
 
         var decoder = inject(new WatchProtocolDecoder(null));
 
-        var lteNetwork = new Network(CellTower.from(262, 1, 12345, 678901, 142));
-        lteNetwork.setRadioType("lte");
-
         verifyDecode(decoder, buffer(
                 "[3G*1234567890*005C*UD_LTE,071226,124855,V,0,N,0,E,0,0,0,0,51,100,33,0,00000000,1,0,262,1,12345,678901,142,0,0.0]"),
-                position().network(lteNetwork));
+                position().network(network().radioType("lte")));
 
         verifyDecode(decoder, buffer(
                 "[SG*9139008196*0009*LK,0,92,0]"),
