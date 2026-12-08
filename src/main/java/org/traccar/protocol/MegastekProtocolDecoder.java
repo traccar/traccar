@@ -264,7 +264,7 @@ public class MegastekProtocolDecoder extends BaseProtocolDecoder {
             .number("([01]{4})?,")               // output
             .number("(d+)?,")                    // adc1
             .number("(d+)?,")                    // adc2
-            .number("(d+)?,")                    // adc3
+            .number("(d+)?,").optional()         // adc3
             .or()
             .number("(d+),")                     // input
             .number("(d+),")                     // output

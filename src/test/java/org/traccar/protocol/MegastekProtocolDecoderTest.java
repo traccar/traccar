@@ -12,6 +12,10 @@ public class MegastekProtocolDecoderTest extends ProtocolTest {
         var decoder = inject(new MegastekProtocolDecoder(null));
 
         verifyDecode(decoder, text(
+                "0190$MGV002,861234567890123,861234567890123,R,081226,000042,A,5231.64780,N,01323.48837,E,00,09,00,0.92,0.793,63.27,15.9,,262,01,05D8,1924F03,18,000,0000,0000,0,,44.9,39.1,,00000,087,Timer,,,0,,;!"),
+                position().attribute(Position.PREFIX_TEMP + 1, 44.9));
+
+        verifyDecode(decoder, text(
                 "$MGV002,123456789012345,Name1,R,160926,123456,V,5555.55555,N,00000.00000,E,00,00,00,0.00,,,,,262,02,B444,F44444,44,static,,,,,33.3,45.6,,00,100,Timer,def012345678:67|456789012345:87,,0,,;!"),
                 position().location("2026-09-16T12:34:56.000Z", false, 55.92593, 0));
 
