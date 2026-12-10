@@ -16,6 +16,10 @@ public class Jt808ProtocolDecoderTest extends ProtocolTest {
                 position().attribute("videoSignalLoss", 0x1EL));
 
         verifyDecode(decoder, binary(
+                        "7e02000043010000000001000100000000000c000302160ec0081b3200000702940037261204152511010400000c7330011631011bf30100610204e256020ad25d0b0101b80a416a04df37232cf70104507e"),
+                position().attribute(Position.KEY_BATTERY_LEVEL, 100));
+
+        verifyDecode(decoder, binary(
                 "7e09000015002025320212000f8328323032353332303231322c5034332c312c3029c97e"),
                 position(Checks.ATTRIBUTES).attribute(Position.KEY_RESULT, "(2025320212,P43,1,0)"));
 

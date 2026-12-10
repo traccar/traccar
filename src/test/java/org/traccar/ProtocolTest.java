@@ -443,8 +443,14 @@ public class ProtocolTest extends BaseTest {
 
     public static class NetworkExpectation {
 
+        private final List<BiConsumer<Network, String>> checks = new ArrayList<>();
         private final List<CellTowerExpectation> towers = new ArrayList<>();
         private final List<WifiAccessPointExpectation> accessPoints = new ArrayList<>();
+
+        public NetworkExpectation radioType(String expected) {
+            checks.add((actual, path) -> assertEquals(expected, actual.getRadioType(), path + ".radioType"));
+            return this;
+        }
 
         public NetworkExpectation cell(CellTowerExpectation expected) {
             towers.add(expected);
@@ -458,6 +464,9 @@ public class ProtocolTest extends BaseTest {
 
         void verify(Network actual, String path) {
             assertNotNull(actual, path);
+            for (var check : checks) {
+                check.accept(actual, path);
+            }
             if (!towers.isEmpty()) {
                 assertNotNull(actual.getCellTowers(), path + ".cellTowers");
                 assertEquals(towers.size(), actual.getCellTowers().size(), path + ".cellTowers.count");

@@ -45,6 +45,7 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 
 @Singleton
 public class NotificationManager {
@@ -142,7 +143,9 @@ public class NotificationManager {
                         return;
                     }
                     for (String notificator : notification.getNotificatorsTypes()) {
-                        notificatorManager.getNotificator(notificator).sendAsync(notification, user, event, position)
+                        CompletableFuture.completedFuture(null)
+                                .thenCompose(ignored -> notificatorManager.getNotificator(notificator)
+                                        .sendAsync(notification, user, event, position))
                                 .exceptionally(throwable -> {
                                     LOGGER.warn("Notification failed", throwable);
                                     return null;
