@@ -295,6 +295,28 @@ public class NewMotionProcessorTest extends BaseTest {
     }
 
     @Test
+    public void testStopDetectedAfterGap() throws ParseException {
+        double stop = DistanceCalculator.getLongitudeDelta(1000, 0.0);
+
+        Position parked = position("2017-01-01 00:01:00", 0.0, stop);
+
+        Deque<CompactPosition> positions = new ArrayDeque<>();
+        positions.add(new CompactPosition(position("2017-01-01 00:00:00", 0.0, 0.0)));
+        positions.add(new CompactPosition(parked));
+
+        NewMotionState state = new NewMotionState();
+        state.setPositions(positions);
+        state.setMotionStreak(true);
+        state.setEventPosition(position("2016-12-31 23:50:00", 0.0, 0.0));
+
+        Position current = position("2017-01-01 01:00:00", 0.0, stop);
+        NewMotionProcessor.updateState(state, current, 200, 180000, Long.MAX_VALUE, false);
+
+        assertEquals(1, state.getEvents().size());
+        assertEquals(parked.getFixTime(), state.getEvents().get(0).getEventTime());
+    }
+
+    @Test
     public void testEventsAreChronological() throws ParseException {
         double minDistance = 200;
         long minDuration = 180000;
