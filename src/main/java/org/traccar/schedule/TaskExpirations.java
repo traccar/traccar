@@ -33,7 +33,6 @@ import org.traccar.storage.query.Condition;
 import org.traccar.storage.query.Request;
 
 import jakarta.inject.Inject;
-import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 
@@ -88,12 +87,11 @@ public class TaskExpirations extends SingleScheduleTask {
         }
     }
 
-    private void sendMessage(User user, NotificationMessage message) throws InterruptedException {
-        try {
-            mailManager.sendMessage(user, true, message.subject(), message.body()).get();
-        } catch (ExecutionException e) {
+    private void sendMessage(User user, NotificationMessage message) {
+        mailManager.sendMessage(user, true, message.subject(), message.body()).exceptionally(e -> {
             LOGGER.warn("Failed to send expiration notification", e);
-        }
+            return null;
+        });
     }
 
     @Override
