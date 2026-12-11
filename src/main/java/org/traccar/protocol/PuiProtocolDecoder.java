@@ -26,13 +26,13 @@ import org.traccar.session.DeviceSession;
 
 import jakarta.json.Json;
 import jakarta.json.JsonObject;
-import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 
 public class PuiProtocolDecoder extends BaseMqttProtocolDecoder {
 
     private static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter
-            .ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'").withZone(ZoneId.systemDefault());
+            .ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'").withZone(ZoneOffset.UTC);
 
     public PuiProtocolDecoder(Protocol protocol) {
         super(protocol);
