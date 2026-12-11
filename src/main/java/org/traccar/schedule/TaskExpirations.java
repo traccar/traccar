@@ -25,6 +25,7 @@ import org.traccar.model.Device;
 import org.traccar.model.Disableable;
 import org.traccar.model.Server;
 import org.traccar.model.User;
+import org.traccar.notification.NotificationMessage;
 import org.traccar.notification.TextTemplateFormatter;
 import org.traccar.storage.Storage;
 import org.traccar.storage.query.Columns;
@@ -32,6 +33,7 @@ import org.traccar.storage.query.Condition;
 import org.traccar.storage.query.Request;
 
 import jakarta.inject.Inject;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 
@@ -72,8 +74,7 @@ public class TaskExpirations extends SingleScheduleTask {
     private void sendUserExpiration(Server server, User user, String template) throws Exception {
         var velocityContext = textTemplateFormatter.prepareContext(server, user, TokenPurpose.NOTIFICATIONS);
         velocityContext.put("expiration", user.getExpirationTime());
-        var fullMessage = textTemplateFormatter.formatMessage(velocityContext, template, false);
-        mailManager.sendMessage(user, true, fullMessage.subject(), fullMessage.body()).get();
+        sendMessage(user, textTemplateFormatter.formatMessage(velocityContext, template, false));
     }
 
     private void sendDeviceExpiration(Server server, Device device, String template) throws Exception {
@@ -83,8 +84,15 @@ public class TaskExpirations extends SingleScheduleTask {
             var velocityContext = textTemplateFormatter.prepareContext(server, user, TokenPurpose.NOTIFICATIONS);
             velocityContext.put("expiration", device.getExpirationTime());
             velocityContext.put("device", device);
-            var fullMessage = textTemplateFormatter.formatMessage(velocityContext, template, false);
-            mailManager.sendMessage(user, true, fullMessage.subject(), fullMessage.body()).get();
+            sendMessage(user, textTemplateFormatter.formatMessage(velocityContext, template, false));
+        }
+    }
+
+    private void sendMessage(User user, NotificationMessage message) throws InterruptedException {
+        try {
+            mailManager.sendMessage(user, true, message.subject(), message.body()).get();
+        } catch (ExecutionException e) {
+            LOGGER.warn("Failed to send expiration notification", e);
         }
     }
 
