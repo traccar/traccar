@@ -26,13 +26,8 @@ import org.traccar.session.DeviceSession;
 
 import jakarta.json.Json;
 import jakarta.json.JsonObject;
-import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
 
 public class PuiProtocolDecoder extends BaseMqttProtocolDecoder {
-
-    private static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter
-            .ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'").withZone(ZoneId.systemDefault());
 
     public PuiProtocolDecoder(Protocol protocol) {
         super(protocol);
@@ -55,7 +50,7 @@ public class PuiProtocolDecoder extends BaseMqttProtocolDecoder {
 
                 position.setValid(true);
 
-                position.setTime(DateUtil.parse(DATE_FORMAT, json.getString("ts")));
+                position.setTime(DateUtil.parseDate(json.getString("ts")));
 
                 JsonObject location = json.getJsonObject("location");
                 position.setLatitude(location.getJsonNumber("lat").doubleValue());
