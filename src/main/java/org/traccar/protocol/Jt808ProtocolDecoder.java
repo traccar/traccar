@@ -1110,6 +1110,7 @@ public class Jt808ProtocolDecoder extends BaseProtocolDecoder {
                                                 Position.KEY_CHARGE, buf.readUnsignedByte() == 0);
                                         case 0x0005 -> position.set(Position.KEY_ICCID,
                                                 ByteBufUtil.hexDump(buf.readSlice(10)).substring(0, 19));
+                                        case 0x0006 -> position.set("networkType", buf.readUnsignedByte());
                                         case 0x0007 -> position.set(
                                                 Position.KEY_HDOP, buf.readUnsignedShort() / 10.0);
                                         case 0x2001 -> position.set(
@@ -1118,7 +1119,8 @@ public class Jt808ProtocolDecoder extends BaseProtocolDecoder {
                                     buf.readerIndex(statusEndIndex);
                                 }
                             }
-                            case 0x0001 -> position.addAlarm(Position.ALARM_FAULT);
+                            case 0x0001, 0x0C09 -> position.addAlarm(Position.ALARM_FAULT);
+                            case 0x0007, 0x0008, 0x0404 -> position.addAlarm(Position.ALARM_FATIGUE_DRIVING);
                             case 0x0400, 0x0412 -> position.addAlarm(Position.ALARM_ACCELERATION);
                             case 0x0401, 0x0413 -> position.addAlarm(Position.ALARM_BRAKING);
                             case 0x0402, 0x0414 -> position.addAlarm(Position.ALARM_CORNERING);
@@ -1128,13 +1130,14 @@ public class Jt808ProtocolDecoder extends BaseProtocolDecoder {
                             case 0x0407 -> position.addAlarm(Position.ALARM_TOW);
                             case 0x0408 -> position.addAlarm(Position.ALARM_GEOFENCE_ENTER);
                             case 0x0409 -> position.addAlarm(Position.ALARM_GEOFENCE_EXIT);
-                            case 0x040C -> position.addAlarm(Position.ALARM_DOOR);
+                            case 0x040C, 0x0C08 -> position.addAlarm(Position.ALARM_DOOR);
                             case 0x0415 -> position.addAlarm(Position.ALARM_LANE_CHANGE);
                             case 0x0C01 -> position.addAlarm(Position.ALARM_SOS);
                             case 0x0C02 -> position.addAlarm(Position.ALARM_LOW_POWER);
                             case 0x0C03 -> position.set(Position.KEY_IGNITION, true);
                             case 0x0C04 -> position.set(Position.KEY_IGNITION, false);
                             case 0x0C05 -> position.addAlarm(Position.ALARM_GENERAL);
+                            case 0x0C0A -> position.addAlarm(Position.ALARM_TEMPERATURE);
                             case 0x0C0E -> position.addAlarm(Position.ALARM_POWER_CUT);
                             case 0x0C0F -> position.addAlarm(Position.ALARM_LOW_BATTERY);
                             case 0x0C10 -> position.addAlarm(Position.ALARM_POWER_OFF);
