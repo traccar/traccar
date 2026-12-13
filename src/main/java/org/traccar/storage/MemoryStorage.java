@@ -16,6 +16,8 @@
 package org.traccar.storage;
 
 import org.traccar.helper.ReflectionCache;
+import org.traccar.model.AttributeMap;
+import org.traccar.model.BaseModel;
 import org.traccar.model.Device;
 import org.traccar.model.Group;
 import org.traccar.model.GroupedModel;
@@ -28,8 +30,14 @@ import org.traccar.storage.query.Order;
 import org.traccar.storage.query.Request;
 
 import java.lang.invoke.MethodHandle;
+import java.lang.reflect.Array;
+import java.lang.reflect.Constructor;
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Date;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -49,7 +57,7 @@ public class MemoryStorage extends Storage {
         Server server = new Server();
         server.setId(1);
         server.setRegistration(true);
-        objects.put(Server.class, Map.of(server.getId(), server));
+        objects.put(Server.class, new ConcurrentHashMap<>(Map.of(server.getId(), copyObject(server))));
     }
 
     @Override
@@ -73,7 +81,7 @@ public class MemoryStorage extends Storage {
                 stream = stream.limit(order.getLimit());
             }
         }
-        return stream.map(object -> (T) object);
+        return stream.map(object -> (T) copyObject(object));
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
@@ -198,6 +206,77 @@ public class MemoryStorage extends Storage {
         }
     }
 
+    @SuppressWarnings("unchecked")
+    private static <T> T copyObject(T object) {
+        return (T) deepCopy(object);
+    }
+
+    private static Object deepCopy(Object value) {
+        if (value == null
+                || value instanceof String || value instanceof Number || value instanceof Boolean
+                || value instanceof Character || value instanceof Enum || value instanceof Class) {
+            return value;
+        }
+        if (value instanceof Date date) {
+            return new Date(date.getTime());
+        }
+        if (value instanceof AttributeMap attributes) {
+            AttributeMap copy = new AttributeMap();
+            attributes.forEach((key, item) -> copy.put(key, deepCopy(item)));
+            return copy;
+        }
+        if (value instanceof Map<?, ?> map) {
+            Map<Object, Object> copy = new LinkedHashMap<>();
+            map.forEach((key, item) -> copy.put(deepCopy(key), deepCopy(item)));
+            return copy;
+        }
+        if (value instanceof Set<?> set) {
+            Set<Object> copy = new LinkedHashSet<>();
+            set.forEach(item -> copy.add(deepCopy(item)));
+            return copy;
+        }
+        if (value instanceof Collection<?> collection) {
+            Collection<Object> copy = new ArrayList<>();
+            collection.forEach(item -> copy.add(deepCopy(item)));
+            return copy;
+        }
+        if (value.getClass().isArray()) {
+            int length = Array.getLength(value);
+            Object copy = Array.newInstance(value.getClass().getComponentType(), length);
+            for (int index = 0; index < length; index++) {
+                Array.set(copy, index, deepCopy(Array.get(value, index)));
+            }
+            return copy;
+        }
+        return copyBean(value);
+    }
+
+    private static Object copyBean(Object value) {
+        Constructor<?> constructor;
+        try {
+            constructor = ReflectionCache.getConstructor(value.getClass());
+        } catch (IllegalStateException e) {
+            return value;
+        }
+        try {
+            Object copy = constructor.newInstance();
+            var getters = ReflectionCache.getProperties(value.getClass(), "get");
+            var setters = ReflectionCache.getProperties(value.getClass(), "set");
+            for (var entry : setters.entrySet()) {
+                var getter = getters.get(entry.getKey());
+                if (getter != null) {
+                    try {
+                        Object property = getter.handle().invoke(value);
+                        entry.getValue().handle().invoke(copy, deepCopy(property));
+                    } catch (Throwable ignored) {}
+                }
+            }
+            return copy;
+        } catch (ReflectiveOperationException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
     @Override
     public <T> long addObject(T entity, Request request) {
         var items = objects.computeIfAbsent(entity.getClass(), key -> new ConcurrentHashMap<>());
@@ -216,29 +295,40 @@ public class MemoryStorage extends Storage {
             }
         }
 
-        long id = increment.incrementAndGet();
-        items.put(id, entity);
+        long id;
+        var columns = request.getColumns().getColumns(entity.getClass(), "get");
+        if (columns.contains("id") && entity instanceof BaseModel original && original.getId() != 0) {
+            id = original.getId();
+        } else {
+            id = increment.incrementAndGet();
+        }
+        Object copy = copyObject(entity);
+        if (copy instanceof BaseModel model) {
+            model.setId(id);
+        }
+        items.put(id, copy);
         return id;
     }
 
     @Override
     public <T> void updateObject(T entity, Request request) {
-        Collection<Object> items = objects.computeIfAbsent(entity.getClass(), key -> new ConcurrentHashMap<>())
-                .values().stream()
-                .filter(object -> checkCondition(request.getCondition(), object))
-                .toList();
+        var items = objects.computeIfAbsent(entity.getClass(), key -> new ConcurrentHashMap<>());
         var getters = ReflectionCache.getProperties(entity.getClass(), "get");
         var setters = ReflectionCache.getProperties(entity.getClass(), "set");
-        for (String column : request.getColumns().getColumns(entity.getClass(), "get")) {
-            MethodHandle setter = setters.get(column).handle();
-            MethodHandle getter = getters.get(column).handle();
-            try {
-                Object value = getter.invokeExact(entity);
-                for (Object object : items) {
-                    setter.invokeExact(object, value);
+        for (var entry : items.entrySet()) {
+            if (checkCondition(request.getCondition(), entry.getValue())) {
+                Object copy = copyObject(entry.getValue());
+                for (String column : request.getColumns().getColumns(entity.getClass(), "get")) {
+                    MethodHandle setter = setters.get(column).handle();
+                    MethodHandle getter = getters.get(column).handle();
+                    try {
+                        Object value = getter.invokeExact(entity);
+                        setter.invokeExact(copy, deepCopy(value));
+                    } catch (Throwable e) {
+                        throw new RuntimeException(e);
+                    }
                 }
-            } catch (Throwable e) {
-                throw new RuntimeException(e);
+                entry.setValue(copy);
             }
         }
     }
