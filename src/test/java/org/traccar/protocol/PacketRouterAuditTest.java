@@ -14,6 +14,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicInteger;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.eq;
@@ -50,6 +51,30 @@ public class PacketRouterAuditTest {
             assertEquals("TIMEOUT", entry(logs, "timeout").getStatus());
             assertEquals(123, entry(logs, "mining").getPositionId());
             assertEquals(10, entry(logs, "mining").getDeviceId());
+        } finally {
+            router.stop();
+        }
+    }
+
+    @Test
+    public void testDelhiveryForwardsRawPacketAndAuditsResult() throws Exception {
+        CacheManager cacheManager = mock(CacheManager.class);
+        when(cacheManager.getObject(eq(Device.class), eq(10L))).thenReturn(device(List.of("delhivery")));
+        byte[] rawData = new byte[] {0, 1, 2, (byte) 0xff};
+        List<ForwardingLog> logs = new CopyOnWriteArrayList<>();
+        CountDownLatch audited = new CountDownLatch(1);
+        PacketRouter router = new PacketRouter(cacheManager, 1, 1, Map.of(
+                "delhivery", packet -> assertArrayEquals(rawData, packet.rawData())), entry -> {
+                    logs.add(entry);
+                    audited.countDown();
+                });
+
+        try {
+            router.submit(position(), rawData);
+            assertTrue(audited.await(5, TimeUnit.SECONDS));
+            assertEquals(1, logs.size());
+            assertEquals("delhivery", logs.get(0).getDestination());
+            assertEquals("SUCCESS", logs.get(0).getStatus());
         } finally {
             router.stop();
         }

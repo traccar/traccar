@@ -28,14 +28,14 @@ public final class TediAis140ForwardingContext {
         if (decoded instanceof Position position) {
             position.setTediForwardingData(rawData.clone());
         } else if (decoded instanceof Collection<?> positions) {
-            byte[] capturedData = null;
+            Position lastPosition = null;
             for (Object item : positions) {
                 if (item instanceof Position position) {
-                    if (capturedData == null) {
-                        capturedData = rawData.clone();
-                    }
-                    position.setTediForwardingData(capturedData);
+                    lastPosition = position;
                 }
+            }
+            if (lastPosition != null) {
+                lastPosition.setTediForwardingData(rawData.clone());
             }
         }
     }

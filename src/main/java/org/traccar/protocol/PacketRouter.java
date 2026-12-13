@@ -114,6 +114,20 @@ public class PacketRouter implements LifecycleObject {
                             } catch (ExecutionException error) {
                                 completion.accept(ForwardingResult.failed(error.getCause()));
                             }
+                        },
+                        "delhivery", (packet, completion) -> {
+                            try {
+                                networkForwarder.forwardSharedWithResult(
+                                        config.getString(Keys.DELHIVERY_FORWARD_HOST),
+                                        config.getInteger(Keys.DELHIVERY_FORWARD_PORT), packet.rawData()).get();
+                                completion.accept(ForwardingResult.success(
+                                        null, "TCP write completed; no application response"));
+                            } catch (InterruptedException error) {
+                                Thread.currentThread().interrupt();
+                                completion.accept(ForwardingResult.failed(error));
+                            } catch (ExecutionException error) {
+                                completion.accept(ForwardingResult.failed(error.getCause()));
+                            }
                         })),
                 forwardingLogStorage::log);
     }
@@ -245,6 +259,7 @@ public class PacketRouter implements LifecycleObject {
         }
         prioritizeDestination(destinations, "mining", true);
         prioritizeDestination(destinations, "evue", false);
+        prioritizeDestination(destinations, "delhivery", false);
         if (destinations.isEmpty()) {
             return;
         }

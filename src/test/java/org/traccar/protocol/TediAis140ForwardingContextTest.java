@@ -15,7 +15,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 public class TediAis140ForwardingContextTest {
 
     @Test
-    public void testAttachAndTakePreserveRawData() throws Exception {
+    public void testBatchAttachesRawDataToOnlyLastPosition() throws Exception {
         Position first = new Position();
         Position second = new Position();
         byte[] rawData = {1, 2, 3};
@@ -25,11 +25,10 @@ public class TediAis140ForwardingContextTest {
         assertTrue(Position.class.getMethod("getTediForwardingData").isAnnotationPresent(QueryIgnore.class));
         assertFalse(new ObjectMapper().writeValueAsString(first).contains("tediForwardingData"));
         rawData[0] = 9;
-        byte[] firstData = TediAis140ForwardingContext.take(first);
-        assertArrayEquals(new byte[] {1, 2, 3}, firstData);
-
+        assertNull(TediAis140ForwardingContext.take(first));
         assertNull(first.getTediForwardingData());
-        assertArrayEquals(new byte[] {1, 2, 3}, TediAis140ForwardingContext.take(second));
+        byte[] secondData = TediAis140ForwardingContext.take(second);
+        assertArrayEquals(new byte[] {1, 2, 3}, secondData);
         assertNull(TediAis140ForwardingContext.take(second));
     }
 }

@@ -1106,6 +1106,22 @@ public final class Keys {
             7007);
 
     /**
+     * Host for forwarding raw TEDI AIS-140 packets to Delhivery over TCP.
+     */
+    public static final ConfigKey<String> DELHIVERY_FORWARD_HOST = new StringConfigKey(
+            "delhivery.forward.host",
+            List.of(KeyType.CONFIG),
+            "device.navionyx.io");
+
+    /**
+     * Port for forwarding raw TEDI AIS-140 packets to Delhivery over TCP.
+     */
+    public static final ConfigKey<Integer> DELHIVERY_FORWARD_PORT = new IntegerConfigKey(
+            "delhivery.forward.port",
+            List.of(KeyType.CONFIG),
+            12345);
+
+    /**
      * Number of workers used for dynamic TEDI AIS-140 forwarding.
      */
     public static final ConfigKey<Integer> TEDI_FORWARD_THREADS = new IntegerConfigKey(
