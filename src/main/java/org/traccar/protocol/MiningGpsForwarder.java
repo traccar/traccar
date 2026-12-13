@@ -115,6 +115,9 @@ final class MiningGpsForwarder {
 
     static ForwardingResult forwardResultInlineAudited(
             Config config, Client client, CacheManager cacheManager, Position position, String rawData) {
+        if (isHealthPacket(position)) {
+            return ForwardingResult.skipped("Health packet is stored but not forwarded");
+        }
         if (client == null || cacheManager == null) {
             return ForwardingResult.failed(new IllegalStateException("Mining forwarding client is unavailable"));
         }
@@ -155,6 +158,10 @@ final class MiningGpsForwarder {
     private static void forwardPosition(
             Config config, Client client, CacheManager cacheManager, Position position, String rawData,
             boolean asynchronous) {
+        if (isHealthPacket(position)) {
+            LOGGER.debug("Skipping mining GPS forwarding for health packet from device {}", position.getDeviceId());
+            return;
+        }
         if (client == null || cacheManager == null) {
             return;
         }
@@ -195,6 +202,10 @@ final class MiningGpsForwarder {
         } else {
             send(client, url, deviceUniqueId, payload);
         }
+    }
+
+    private static boolean isHealthPacket(Position position) {
+        return "HEALTH".equalsIgnoreCase(position.getString("packetType"));
     }
 
     private static ForwardingResult send(

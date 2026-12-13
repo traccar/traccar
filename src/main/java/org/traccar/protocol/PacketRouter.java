@@ -318,7 +318,10 @@ public class PacketRouter implements LifecycleObject {
                         result = ForwardingResult.failed(
                                 new IllegalStateException("Forwarder returned no result"));
                     }
-                    if (!"SUCCESS".equals(result.status())) {
+                    if ("SKIPPED".equals(result.status())) {
+                        LOGGER.debug("TEDI forwarding skipped: device={}, destination={}, reason={}",
+                                deviceId, destination, result.responseMessage());
+                    } else if (!"SUCCESS".equals(result.status())) {
                         metrics.failed.increment();
                         LOGGER.warn("TEDI forwarding {}: device={}, destination={}, error={}",
                                 result.status().toLowerCase(Locale.ROOT), deviceId, destination,

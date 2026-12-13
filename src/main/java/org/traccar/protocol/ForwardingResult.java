@@ -27,6 +27,10 @@ record ForwardingResult(String status, Integer responseCode, String responseMess
         return new ForwardingResult("SUCCESS", responseCode, responseMessage, null);
     }
 
+    static ForwardingResult skipped(String message) {
+        return new ForwardingResult("SKIPPED", null, message, null);
+    }
+
     static ForwardingResult failed(Throwable error) {
         return new ForwardingResult(
                 isTimeout(error) ? "TIMEOUT" : "FAILED", null, null,
