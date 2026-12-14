@@ -296,24 +296,29 @@ public class NewMotionProcessorTest extends BaseTest {
 
     @Test
     public void testStopDetectedAfterGap() throws ParseException {
-        double stop = DistanceCalculator.getLongitudeDelta(1000, 0.0);
+        double minDistance = 200;
+        long minDuration = 180000;
 
-        Position parked = position("2017-01-01 00:01:00", 0.0, stop);
+        double latitude = 0.0;
+        double delta1000 = DistanceCalculator.getLongitudeDelta(1000, latitude);
 
         Deque<CompactPosition> positions = new ArrayDeque<>();
-        positions.add(new CompactPosition(position("2017-01-01 00:00:00", 0.0, 0.0)));
-        positions.add(new CompactPosition(parked));
+        positions.add(new CompactPosition(position("2017-01-01 00:00:00", latitude, 0.0)));
+        Position arrival = position("2017-01-01 00:01:00", latitude, delta1000);
+        positions.add(new CompactPosition(arrival));
 
         NewMotionState state = new NewMotionState();
         state.setPositions(positions);
         state.setMotionStreak(true);
-        state.setEventPosition(position("2016-12-31 23:50:00", 0.0, 0.0));
+        state.setEventPosition(positions.peekFirst());
 
-        Position current = position("2017-01-01 01:00:00", 0.0, stop);
-        NewMotionProcessor.updateState(state, current, 200, 180000, Long.MAX_VALUE, false);
+        Position current = position("2017-01-01 01:00:00", latitude, delta1000);
+        NewMotionProcessor.updateState(state, current, minDistance, minDuration, Long.MAX_VALUE, false);
 
+        assertFalse(state.getMotionStreak());
         assertEquals(1, state.getEvents().size());
-        assertEquals(parked.getFixTime(), state.getEvents().get(0).getEventTime());
+        assertEquals(Event.TYPE_DEVICE_STOPPED, state.getEvents().get(0).getType());
+        assertEquals(arrival.getFixTime(), state.getEvents().get(0).getEventTime());
     }
 
     @Test
