@@ -244,15 +244,18 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           name: ${{ matrix.artifact }}
-      - name: Extract installer
-        run: unzip -q ${{ matrix.file }}
       - name: Install (Linux)
         if: runner.os == 'Linux'
-        run: sudo bash traccar.run
+        run: |
+          unzip -q ${{ matrix.file }}
+          sudo bash traccar.run
       - name: Install (Windows)
         if: runner.os == 'Windows'
-        shell: cmd
-        run: traccar-setup.exe /VERYSILENT /SP- /SUPPRESSMSGBOXES /NORESTART
+        shell: pwsh
+        run: |
+          Expand-Archive -Path '${{ matrix.file }}' -DestinationPath .
+          $process = Start-Process -FilePath .\traccar-setup.exe -ArgumentList '/VERYSILENT /SP- /SUPPRESSMSGBOXES /NORESTART' -Wait -PassThru
+          exit $process.ExitCode
       - name: Start service and probe web port
         run: |
           ${{ matrix.start }}
