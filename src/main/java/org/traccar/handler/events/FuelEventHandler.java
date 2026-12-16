@@ -35,27 +35,23 @@ public class FuelEventHandler extends BasePositionEventHandler {
     protected void onPosition(Position position, Position lastPosition, Callback callback) {
 
         Device device = cacheManager.getObject(Device.class, position.getDeviceId());
-        if (device == null || lastPosition == null) {
-            return;
-        }
-
-        double before;
-        double after;
-        if (position.hasAttribute(Position.KEY_FUEL) && lastPosition.hasAttribute(Position.KEY_FUEL)) {
-            before = lastPosition.getDouble(Position.KEY_FUEL);
-            after = position.getDouble(Position.KEY_FUEL);
-        } else if (position.hasAttribute(Position.KEY_FUEL_LEVEL)
-                && lastPosition.hasAttribute(Position.KEY_FUEL_LEVEL)) {
-            double capacity = device.getDouble(Keys.FUEL_CAPACITY.getKey());
-            if (capacity <= 0) {
-                return;
+        if (device != null && lastPosition != null) {
+            if (position.hasAttribute(Position.KEY_FUEL) && lastPosition.hasAttribute(Position.KEY_FUEL)) {
+                checkFuelChange(position, callback,
+                        lastPosition.getDouble(Position.KEY_FUEL), position.getDouble(Position.KEY_FUEL));
+            } else if (position.hasAttribute(Position.KEY_FUEL_LEVEL)
+                    && lastPosition.hasAttribute(Position.KEY_FUEL_LEVEL)) {
+                double capacity = device.getDouble(Keys.FUEL_CAPACITY.getKey());
+                if (capacity > 0) {
+                    checkFuelChange(position, callback,
+                            lastPosition.getDouble(Position.KEY_FUEL_LEVEL) * capacity / 100,
+                            position.getDouble(Position.KEY_FUEL_LEVEL) * capacity / 100);
+                }
             }
-            before = lastPosition.getDouble(Position.KEY_FUEL_LEVEL) * capacity / 100;
-            after = position.getDouble(Position.KEY_FUEL_LEVEL) * capacity / 100;
-        } else {
-            return;
         }
+    }
 
+    private void checkFuelChange(Position position, Callback callback, double before, double after) {
         double change = after - before;
 
         if (change > 0) {
