@@ -35,35 +35,46 @@ public class FuelEventHandler extends BasePositionEventHandler {
     protected void onPosition(Position position, Position lastPosition, Callback callback) {
 
         Device device = cacheManager.getObject(Device.class, position.getDeviceId());
-        if (device == null) {
+        if (device == null || lastPosition == null) {
             return;
         }
 
-        if (position.hasAttribute(Position.KEY_FUEL)) {
-            if (lastPosition != null && lastPosition.hasAttribute(Position.KEY_FUEL)) {
-                double before = lastPosition.getDouble(Position.KEY_FUEL);
-                double after = position.getDouble(Position.KEY_FUEL);
-                double change = after - before;
+        double before;
+        double after;
+        if (position.hasAttribute(Position.KEY_FUEL) && lastPosition.hasAttribute(Position.KEY_FUEL)) {
+            before = lastPosition.getDouble(Position.KEY_FUEL);
+            after = position.getDouble(Position.KEY_FUEL);
+        } else if (position.hasAttribute(Position.KEY_FUEL_LEVEL)
+                && lastPosition.hasAttribute(Position.KEY_FUEL_LEVEL)) {
+            double capacity = device.getDouble(Keys.FUEL_CAPACITY.getKey());
+            if (capacity <= 0) {
+                return;
+            }
+            before = lastPosition.getDouble(Position.KEY_FUEL_LEVEL) * capacity / 100;
+            after = position.getDouble(Position.KEY_FUEL_LEVEL) * capacity / 100;
+        } else {
+            return;
+        }
 
-                if (change > 0) {
-                    double threshold = AttributeUtil.lookup(
-                            cacheManager, Keys.EVENT_FUEL_INCREASE_THRESHOLD, position.getDeviceId());
-                    if (threshold > 0 && change >= threshold) {
-                        Event event = new Event(Event.TYPE_DEVICE_FUEL_INCREASE, position);
-                        event.set("before", before);
-                        event.set("after", after);
-                        callback.eventDetected(event);
-                    }
-                } else if (change < 0) {
-                    double threshold = AttributeUtil.lookup(
-                            cacheManager, Keys.EVENT_FUEL_DROP_THRESHOLD, position.getDeviceId());
-                    if (threshold > 0 && Math.abs(change) >= threshold) {
-                        Event event = new Event(Event.TYPE_DEVICE_FUEL_DROP, position);
-                        event.set("before", before);
-                        event.set("after", after);
-                        callback.eventDetected(event);
-                    }
-                }
+        double change = after - before;
+
+        if (change > 0) {
+            double threshold = AttributeUtil.lookup(
+                    cacheManager, Keys.EVENT_FUEL_INCREASE_THRESHOLD, position.getDeviceId());
+            if (threshold > 0 && change >= threshold) {
+                Event event = new Event(Event.TYPE_DEVICE_FUEL_INCREASE, position);
+                event.set("before", before);
+                event.set("after", after);
+                callback.eventDetected(event);
+            }
+        } else if (change < 0) {
+            double threshold = AttributeUtil.lookup(
+                    cacheManager, Keys.EVENT_FUEL_DROP_THRESHOLD, position.getDeviceId());
+            if (threshold > 0 && Math.abs(change) >= threshold) {
+                Event event = new Event(Event.TYPE_DEVICE_FUEL_DROP, position);
+                event.set("before", before);
+                event.set("after", after);
+                callback.eventDetected(event);
             }
         }
     }
