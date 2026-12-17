@@ -35,35 +35,42 @@ public class FuelEventHandler extends BasePositionEventHandler {
     protected void onPosition(Position position, Position lastPosition, Callback callback) {
 
         Device device = cacheManager.getObject(Device.class, position.getDeviceId());
-        if (device == null) {
-            return;
-        }
-
-        if (position.hasAttribute(Position.KEY_FUEL)) {
-            if (lastPosition != null && lastPosition.hasAttribute(Position.KEY_FUEL)) {
-                double before = lastPosition.getDouble(Position.KEY_FUEL);
-                double after = position.getDouble(Position.KEY_FUEL);
-                double change = after - before;
-
-                if (change > 0) {
-                    double threshold = AttributeUtil.lookup(
-                            cacheManager, Keys.EVENT_FUEL_INCREASE_THRESHOLD, position.getDeviceId());
-                    if (threshold > 0 && change >= threshold) {
-                        Event event = new Event(Event.TYPE_DEVICE_FUEL_INCREASE, position);
-                        event.set("before", before);
-                        event.set("after", after);
-                        callback.eventDetected(event);
-                    }
-                } else if (change < 0) {
-                    double threshold = AttributeUtil.lookup(
-                            cacheManager, Keys.EVENT_FUEL_DROP_THRESHOLD, position.getDeviceId());
-                    if (threshold > 0 && Math.abs(change) >= threshold) {
-                        Event event = new Event(Event.TYPE_DEVICE_FUEL_DROP, position);
-                        event.set("before", before);
-                        event.set("after", after);
-                        callback.eventDetected(event);
-                    }
+        if (device != null && lastPosition != null) {
+            double before = lastPosition.getDouble(Position.KEY_FUEL, Double.NaN);
+            double after = position.getDouble(Position.KEY_FUEL, Double.NaN);
+            if (Double.isNaN(before) || Double.isNaN(after)) {
+                double capacity = device.getDouble(Keys.FUEL_CAPACITY.getKey());
+                if (capacity > 0) {
+                    before = lastPosition.getDouble(Position.KEY_FUEL_LEVEL, Double.NaN) * capacity / 100;
+                    after = position.getDouble(Position.KEY_FUEL_LEVEL, Double.NaN) * capacity / 100;
                 }
+            }
+            if (!Double.isNaN(before) && !Double.isNaN(after)) {
+                checkEvent(position, callback, before, after);
+            }
+        }
+    }
+
+    private void checkEvent(Position position, Callback callback, double before, double after) {
+        double change = after - before;
+
+        if (change > 0) {
+            double threshold = AttributeUtil.lookup(
+                    cacheManager, Keys.EVENT_FUEL_INCREASE_THRESHOLD, position.getDeviceId());
+            if (threshold > 0 && change >= threshold) {
+                Event event = new Event(Event.TYPE_DEVICE_FUEL_INCREASE, position);
+                event.set("before", before);
+                event.set("after", after);
+                callback.eventDetected(event);
+            }
+        } else if (change < 0) {
+            double threshold = AttributeUtil.lookup(
+                    cacheManager, Keys.EVENT_FUEL_DROP_THRESHOLD, position.getDeviceId());
+            if (threshold > 0 && Math.abs(change) >= threshold) {
+                Event event = new Event(Event.TYPE_DEVICE_FUEL_DROP, position);
+                event.set("before", before);
+                event.set("after", after);
+                callback.eventDetected(event);
             }
         }
     }
