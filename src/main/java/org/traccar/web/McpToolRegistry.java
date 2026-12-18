@@ -31,7 +31,8 @@ import java.util.Map;
 public class McpToolRegistry {
 
     public record McpApiTool(
-            String name, String title, String method, String path, Map<String, Object> inputSchema) {
+            String name, String title, String description, String method, String path,
+            Map<String, Object> inputSchema) {
     }
 
     private final List<McpApiTool> tools = new ArrayList<>();
@@ -82,8 +83,11 @@ public class McpToolRegistry {
         if (!required.isEmpty()) {
             inputSchema.put("required", required);
         }
+        String title = operation.path("summary").asText("");
+        String description = operation.path("description").asText("");
         return new McpApiTool(
-                operation.get("operationId").asText(), operation.path("summary").asText(""),
+                operation.get("operationId").asText(), title,
+                description.isBlank() ? title : title + ". " + description,
                 method, path, inputSchema);
     }
 
