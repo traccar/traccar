@@ -16,8 +16,6 @@
 package org.traccar.web;
 
 import com.google.inject.Provider;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.traccar.api.security.PermissionsService;
 import org.traccar.config.Config;
 import org.traccar.helper.WebHelper;
@@ -40,21 +38,13 @@ import java.nio.charset.StandardCharsets;
 @Singleton
 public class OverrideTextFilter implements Filter {
 
-    private static final Logger LOGGER = LoggerFactory.getLogger(OverrideTextFilter.class);
-
     private final Provider<PermissionsService> permissionsServiceProvider;
     private final String basePath;
 
     @Inject
     public OverrideTextFilter(Provider<PermissionsService> permissionsServiceProvider, Config config) {
         this.permissionsServiceProvider = permissionsServiceProvider;
-        URI webUrl = URI.create(WebHelper.retrieveWebUrl(config));
-        String path = null;
-        if (webUrl.isAbsolute()) {
-            path = webUrl.getRawPath();
-        } else {
-            LOGGER.warn("Web URL {} is missing a scheme (e.g. https://), ignoring its path", webUrl);
-        }
+        String path = URI.create(WebHelper.retrieveWebUrl(config)).getRawPath();
         basePath = path != null ? path + "/" : "/";
     }
 
