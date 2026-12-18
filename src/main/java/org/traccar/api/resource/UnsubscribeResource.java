@@ -71,8 +71,8 @@ public class UnsubscribeResource extends BaseResource {
     @PermitAll
     public Response remove(@QueryParam("token") String token, @PathParam("id") long id) throws Exception {
         long userId = tokenManager.verifyToken(token, TokenPurpose.NOTIFICATIONS).getUserId();
-        storage.removeObject(Notification.class, new Request(new Condition.And(
-                new Condition.Equals("id", id), new Condition.Permission(User.class, userId, Notification.class))));
+        permissionsService.checkPermission(Notification.class, userId, id);
+        storage.removeObject(Notification.class, new Request(new Condition.Equals("id", id)));
         cacheManager.invalidateObject(true, Notification.class, id, ObjectOperation.DELETE);
         actionLogger.remove(request, userId, Notification.class, id);
         return Response.noContent().build();
