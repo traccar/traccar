@@ -19,12 +19,12 @@ import io.netty.channel.Channel;
 import org.traccar.BaseProtocolDecoder;
 import org.traccar.NetworkMessage;
 import org.traccar.Protocol;
+import org.traccar.config.Keys;
 import org.traccar.helper.BitUtil;
 import org.traccar.helper.Checksum;
 import org.traccar.helper.DateBuilder;
 import org.traccar.helper.Parser;
 import org.traccar.helper.PatternBuilder;
-import org.traccar.helper.model.AttributeUtil;
 import org.traccar.model.CellTower;
 import org.traccar.model.Network;
 import org.traccar.model.Position;
@@ -125,8 +125,7 @@ public class LaipacProtocolDecoder extends BaseProtocolDecoder {
 
     }
 
-    private void sendEventResponse(
-            String event, String devicePassword, Channel channel, SocketAddress remoteAddress) {
+    private void sendEventResponse(String event, Channel channel, SocketAddress remoteAddress) {
 
         String responseCode = null;
         switch (event) {
@@ -139,6 +138,8 @@ public class LaipacProtocolDecoder extends BaseProtocolDecoder {
         }
 
         if (responseCode != null) {
+            String devicePassword = getConfig().getString(
+                    Keys.PROTOCOL_DEVICE_PASSWORD.withPrefix(getProtocolName()), DEFAULT_DEVICE_PASSWORD);
             String response = "$AVCFG," + devicePassword + "," + responseCode;
             response += Checksum.nmea(response.substring(1)) + "\r\n";
             channel.writeAndFlush(new NetworkMessage(response, remoteAddress));
@@ -248,9 +249,7 @@ public class LaipacProtocolDecoder extends BaseProtocolDecoder {
 
             sendAcknowledge(status, event, checksum, channel, remoteAddress);
 
-            String devicePassword = AttributeUtil.getDevicePassword(
-                    getCacheManager(), deviceSession.getDeviceId(), getProtocolName(), DEFAULT_DEVICE_PASSWORD);
-            sendEventResponse(event, devicePassword, channel, remoteAddress);
+            sendEventResponse(event, channel, remoteAddress);
         }
 
         return position;
