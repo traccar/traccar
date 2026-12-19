@@ -25,6 +25,7 @@ import jakarta.ws.rs.client.Invocation;
 import jakarta.ws.rs.client.InvocationCallback;
 import jakarta.ws.rs.core.Response;
 import java.net.InetAddress;
+import java.net.URI;
 import java.net.UnknownHostException;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
@@ -53,7 +54,12 @@ public final class WebHelper {
 
     public static String retrieveWebUrl(Config config) {
         if (config.hasKey(Keys.WEB_URL)) {
-            return config.getString(Keys.WEB_URL).replaceAll("/$", "");
+            String url = config.getString(Keys.WEB_URL).replaceAll("/$", "");
+            if (!URI.create(url).isAbsolute()) {
+                throw new IllegalArgumentException(
+                        "web.url must be an absolute URL including the scheme, e.g. https://example.com");
+            }
+            return url;
         } else {
             String address;
             try {
