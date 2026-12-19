@@ -55,4 +55,12 @@ public class WebHelperTest {
         assertThrows(IllegalArgumentException.class, () -> WebHelper.retrieveWebUrl(config));
     }
 
+    @Test
+    public void testRetrieveWebUrlHostAndPort() {
+        Config config = new Config();
+        config.setString(Keys.WEB_URL, "example.com:8082");
+
+        assertThrows(IllegalArgumentException.class, () -> WebHelper.retrieveWebUrl(config));
+    }
+
 }
