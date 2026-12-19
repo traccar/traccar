@@ -71,16 +71,16 @@ public final class NewMotionProcessor {
         }
 
         if (state.getMotionStreak()) {
-            for (var iterator = positions.descendingIterator(); iterator.hasNext();) {
+            long duration = 0;
+            for (var iterator = positions.descendingIterator(); duration < minDuration && iterator.hasNext();) {
                 CompactPosition candidate = iterator.next();
                 double distance = DistanceCalculator.distance(candidate, current);
                 if (distance >= minDistance) {
                     return;
                 }
+                duration = position.getFixTime().getTime() - candidate.fixTime().getTime();
             }
 
-            CompactPosition oldest = positions.peekFirst();
-            long duration = position.getFixTime().getTime() - oldest.fixTime().getTime();
             if (duration < minDuration) {
                 return;
             }
