@@ -27,6 +27,7 @@ import org.traccar.model.Group;
 import org.traccar.model.ObjectOperation;
 import org.traccar.model.Permission;
 import org.traccar.model.User;
+import org.traccar.model.UserRestrictions;
 import org.traccar.session.cache.CacheManager;
 import org.traccar.storage.StorageException;
 import org.traccar.storage.query.Columns;
@@ -71,6 +72,7 @@ public class ShareResource extends BaseResource {
     private User share(User user, Class<? extends BaseModel> clazz, long id, Date expiration, boolean create)
             throws StorageException {
 
+        permissionsService.checkRestriction(user.getId(), UserRestrictions::getReadonly);
         if (permissionsService.getServer().getBoolean(Keys.DEVICE_SHARE_DISABLE.getKey())) {
             throw new SecurityException("Sharing is disabled");
         }
