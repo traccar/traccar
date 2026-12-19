@@ -25,7 +25,9 @@ import jakarta.ws.rs.client.Invocation;
 import jakarta.ws.rs.client.InvocationCallback;
 import jakarta.ws.rs.core.Response;
 import java.net.InetAddress;
+import java.net.URI;
 import java.net.UnknownHostException;
+import java.net.http.HttpRequest;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
@@ -53,7 +55,8 @@ public final class WebHelper {
 
     public static String retrieveWebUrl(Config config) {
         if (config.hasKey(Keys.WEB_URL)) {
-            return config.getString(Keys.WEB_URL).replaceAll("/$", "");
+            return HttpRequest.newBuilder(URI.create(config.getString(Keys.WEB_URL).replaceAll("/$", "")))
+                    .build().uri().toString();
         } else {
             String address;
             try {
