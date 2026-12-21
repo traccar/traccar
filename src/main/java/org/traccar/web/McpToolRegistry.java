@@ -87,7 +87,7 @@ public class McpToolRegistry {
         String description = operation.path("description").asText("");
         return new McpApiTool(
                 operation.get("operationId").asText(), title,
-                description.isBlank() ? title : title + ". " + description,
+                description.isBlank() ? title : description,
                 method, path, inputSchema);
     }
 
