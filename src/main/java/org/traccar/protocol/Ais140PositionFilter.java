@@ -32,18 +32,26 @@ final class Ais140PositionFilter {
 
     static Object filter(Object result, String protocolName) {
         if (result instanceof Position position) {
-            return hasZeroCoordinates(position, protocolName) ? null : position;
+            return shouldDrop(position, protocolName) ? null : position;
         }
         if (result instanceof Collection<?> positions) {
             List<Object> filteredPositions = new ArrayList<>(positions.size());
             for (Object item : positions) {
-                if (!(item instanceof Position position) || !hasZeroCoordinates(position, protocolName)) {
+                if (!(item instanceof Position position) || !shouldDrop(position, protocolName)) {
                     filteredPositions.add(item);
                 }
             }
             return filteredPositions.isEmpty() ? null : filteredPositions;
         }
         return result;
+    }
+
+    private static boolean shouldDrop(Position position, String protocolName) {
+        return isHealthPacket(position) || hasZeroCoordinates(position, protocolName);
+    }
+
+    private static boolean isHealthPacket(Position position) {
+        return "HEALTH".equals(position.getString("packetType"));
     }
 
     private static boolean hasZeroCoordinates(Position position, String protocolName) {

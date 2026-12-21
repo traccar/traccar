@@ -23,7 +23,11 @@ import org.traccar.helper.DistanceCalculator;
 import org.traccar.model.Position;
 import org.traccar.session.cache.CacheManager;
 
+import java.util.Set;
+
 public class DistanceHandler extends BasePositionHandler {
+
+    private static final Set<String> NO_FIX_PACKET_TYPES = Set.of("HEALTH", "PARAMETER_CHANGE");
 
     private final CacheManager cacheManager;
 
@@ -50,7 +54,11 @@ public class DistanceHandler extends BasePositionHandler {
         Position last = cacheManager.getPosition(position.getDeviceId());
         if (last != null) {
             totalDistance = last.getDouble(Position.KEY_TOTAL_DISTANCE);
-            if (!position.hasAttribute(Position.KEY_DISTANCE)) {
+            boolean noFixEndpoint = NO_FIX_PACKET_TYPES.contains(position.getString("packetType"))
+                    || NO_FIX_PACKET_TYPES.contains(last.getString("packetType"));
+            if (noFixEndpoint) {
+                distance = 0;
+            } else if (!position.hasAttribute(Position.KEY_DISTANCE)) {
                 distance = DistanceCalculator.distance(position, last);
             }
             if (filter && last.getLatitude() != 0 && last.getLongitude() != 0) {
