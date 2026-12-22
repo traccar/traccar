@@ -1239,7 +1239,8 @@ public final class Keys {
      */
     public static final ConfigKey<Boolean> MAIL_SMTP_IGNORE_USER_CONFIG = new BooleanConfigKey(
             "mail.smtp.ignoreUserConfig",
-            List.of(KeyType.CONFIG));
+            List.of(KeyType.CONFIG),
+            true);
 
     /**
      * The SMTP server to connect to.
