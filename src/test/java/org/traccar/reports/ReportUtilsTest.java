@@ -153,6 +153,7 @@ public class ReportUtilsTest extends BaseTest {
         Device device = mock(Device.class);
 
         Position startPosition = new Position();
+        startPosition.setId(1);
         startPosition.setTime(date("2016-01-01 00:00:00.000"));
         startPosition.set(Position.KEY_FUEL, 50.0);
 
@@ -595,6 +596,37 @@ public class ReportUtilsTest extends BaseTest {
         assertEquals(date("2016-01-01 00:00:00.000"), itemTrip.getStartTime());
         assertEquals(date("2016-01-01 00:02:00.000"), itemTrip.getEndTime());
         assertEquals(120000, itemTrip.getDuration());
+    }
+
+    @Test
+    public void testDetectTripsWithRefuelBeforeStart() throws Exception {
+
+        Position parked = position(1, "2016-01-01 00:00:00.000", 0, 0);
+        parked.set(Position.KEY_IGNITION, false);
+        parked.set(Position.KEY_FUEL, 10.0);
+        Position start = position(2, "2016-01-01 01:00:00.000", 0, 0);
+        start.set(Position.KEY_IGNITION, true);
+        start.set(Position.KEY_FUEL, 50.0);
+        Position end = position(3, "2016-01-01 02:00:00.000", 0, 0);
+        end.set(Position.KEY_IGNITION, false);
+        end.set(Position.KEY_FUEL, 45.0);
+        when(storage.getObjectsStream(eq(Position.class), any())).thenReturn(Stream.of(parked, start, end));
+
+        Event increase = new Event(Event.TYPE_DEVICE_FUEL_INCREASE, start);
+        increase.set("before", 10.0);
+        increase.set("after", 50.0);
+        when(storage.getObjects(eq(Event.class), any())).thenReturn(List.of(increase));
+
+        Config config = mock(Config.class);
+        when(config.getBoolean(Keys.REPORT_TRIP_NEW_LOGIC)).thenReturn(true);
+        Device device = mockDevice(500, 300, 180, 900, true);
+        ReportUtils reportUtils = new ReportUtils(
+                config, storage, mock(PermissionsService.class), mock(VelocityEngine.class), null);
+
+        var trips = reportUtils.slowTripsAndStops(device, new Date(), new Date(), TripReportItem.class);
+
+        assertEquals(1, trips.size());
+        assertEquals(5.0, trips.getFirst().getSpentFuel(), 0.01);
     }
 
 }
