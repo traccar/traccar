@@ -153,6 +153,7 @@ public class ReportUtilsTest extends BaseTest {
         Device device = mock(Device.class);
 
         Position startPosition = new Position();
+        startPosition.setId(1);
         startPosition.setTime(date("2016-01-01 00:00:00.000"));
         startPosition.set(Position.KEY_FUEL, 50.0);
 

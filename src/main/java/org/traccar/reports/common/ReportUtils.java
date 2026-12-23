@@ -134,21 +134,22 @@ public class ReportUtils {
             return last.getDouble(Position.KEY_FUEL_USED) - first.getDouble(Position.KEY_FUEL_USED);
         } else if (first.hasAttribute(Position.KEY_FUEL) && last.hasAttribute(Position.KEY_FUEL)) {
             double delta = first.getDouble(Position.KEY_FUEL) - last.getDouble(Position.KEY_FUEL);
-            return delta + sumFuelEvents(fuelEvents, first.getFixTime(), last.getFixTime());
+            return delta + sumFuelEvents(fuelEvents, first, last);
         } else if (first.hasAttribute(Position.KEY_FUEL_LEVEL) && last.hasAttribute(Position.KEY_FUEL_LEVEL)
                 && device.hasAttribute(Keys.FUEL_CAPACITY.getKey())) {
             double delta = ((first.getDouble(Position.KEY_FUEL_LEVEL) - last.getDouble(Position.KEY_FUEL_LEVEL)) / 100)
                     * device.getDouble(Keys.FUEL_CAPACITY.getKey());
-            return delta + sumFuelEvents(fuelEvents, first.getFixTime(), last.getFixTime());
+            return delta + sumFuelEvents(fuelEvents, first, last);
         }
         return 0;
     }
 
-    private double sumFuelEvents(List<Event> fuelEvents, Date from, Date to) {
+    private double sumFuelEvents(List<Event> fuelEvents, Position first, Position last) {
         double total = 0;
         for (Event event : fuelEvents) {
             Date eventTime = event.getEventTime();
-            if (!eventTime.before(from) && !eventTime.after(to)) {
+            if (event.getPositionId() != first.getId()
+                    && !eventTime.before(first.getFixTime()) && !eventTime.after(last.getFixTime())) {
                 total += event.getDouble("after") - event.getDouble("before");
             }
         }
