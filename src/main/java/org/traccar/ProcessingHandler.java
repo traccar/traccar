@@ -68,6 +68,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Queue;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Stream;
 
 @Singleton
@@ -85,6 +86,30 @@ public class ProcessingHandler extends ChannelInboundHandlerAdapter implements B
     private record QueuedPosition(ChannelHandlerContext ctx, Position position) {}
 
     private final Map<Long, Queue<QueuedPosition>> queues = new HashMap<>();
+
+    private int pending;
+
+    private synchronized void positionReceived() {
+        pending++;
+    }
+
+    private synchronized void positionCompleted() {
+        if (--pending == 0) {
+            notifyAll();
+        }
+    }
+
+    synchronized int awaitPending(long timeoutMillis) throws InterruptedException {
+        long deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(timeoutMillis);
+        while (pending > 0) {
+            long remaining = deadline - System.nanoTime();
+            if (remaining <= 0) {
+                break;
+            }
+            TimeUnit.NANOSECONDS.timedWait(this, remaining);
+        }
+        return pending;
+    }
 
     private synchronized Queue<QueuedPosition> getQueue(long deviceId) {
         return queues.computeIfAbsent(deviceId, k -> new LinkedList<>());
@@ -147,7 +172,13 @@ public class ProcessingHandler extends ChannelInboundHandlerAdapter implements B
     public void channelRead(ChannelHandlerContext ctx, Object msg) throws Exception {
         if (msg instanceof Position position) {
             cacheManager.addDevice(position.getDeviceId(), null, position);
-            bufferingManager.accept(ctx, position);
+            positionReceived();
+            try {
+                bufferingManager.accept(ctx, position);
+            } catch (Exception e) {
+                positionCompleted();
+                throw e;
+            }
         } else {
             super.channelRead(ctx, msg);
         }
@@ -218,6 +249,7 @@ public class ProcessingHandler extends ChannelInboundHandlerAdapter implements B
             queue.poll(); // remove current position
             next = queue.peek();
         }
+        positionCompleted();
         if (next != null) {
             next.ctx().executor().execute(() -> processPositionHandlers(next.ctx(), next.position()));
         }
