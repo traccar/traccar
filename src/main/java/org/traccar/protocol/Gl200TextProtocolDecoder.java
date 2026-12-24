@@ -1120,7 +1120,7 @@ public class Gl200TextProtocolDecoder extends BaseProtocolDecoder {
                 || (BitUtil.check(mask, 0) && model.equals("GV350M")))
                 && index < v.length - 2) {
             int deviceCount = Integer.parseInt(v[index++]);
-            for (int i = 1; i <= deviceCount; i++) {
+            for (int i = 0; i < deviceCount && index < v.length - 2; i++) {
                 index += 1; // type
                 if (model.equals("GV350M")) {
                     index += 1; // uart id
