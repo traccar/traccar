@@ -21,8 +21,6 @@ import com.google.inject.ProvisionException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.traccar.broadcast.BroadcastService;
-import org.traccar.config.Config;
-import org.traccar.config.Keys;
 import org.traccar.schedule.ScheduleManager;
 import org.traccar.storage.DatabaseModule;
 import org.traccar.web.WebModule;
@@ -138,15 +136,6 @@ public final class Main {
                 for (var service : services) {
                     try {
                         service.stop();
-                        if (service instanceof ServerManager) {
-                            var config = injector.getInstance(Config.class);
-                            long threshold = config.getLong(Keys.SERVER_BUFFERING_THRESHOLD);
-                            var handler = injector.getInstance(ProcessingHandler.class);
-                            int pending = handler.awaitPending(Math.max(0, threshold) + 60_000);
-                            if (pending > 0) {
-                                LOGGER.warn("Shutdown timed out with {} positions still pending", pending);
-                            }
-                        }
                     } catch (Exception e) {
                         throw new RuntimeException(e);
                     }

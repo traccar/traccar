@@ -47,6 +47,7 @@ public class ServerManager implements LifecycleObject {
 
     private final Injector injector;
     private final Storage storage;
+    private final long shutdownTimeout;
     private final Map<String, BaseProtocol> protocols = new ConcurrentHashMap<>();
     private final Map<TrackerConnector, Integer> runningConnectors = new IdentityHashMap<>();
 
@@ -54,6 +55,7 @@ public class ServerManager implements LifecycleObject {
     public ServerManager(Injector injector, Config config, Storage storage) throws StorageException {
         this.injector = injector;
         this.storage = storage;
+        shutdownTimeout = Math.max(0, config.getLong(Keys.SERVER_BUFFERING_THRESHOLD)) + 60_000;
         Set<String> configuredProtocols = new HashSet<>();
         for (ProtocolSettings setting : storage.getObjects(
                 ProtocolSettings.class, new Request(new Columns.Include("protocol")))) {
@@ -127,6 +129,10 @@ public class ServerManager implements LifecycleObject {
                 connector.stop();
                 runningConnectors.remove(connector);
             }
+        }
+        int pending = injector.getInstance(ProcessingHandler.class).awaitPending(shutdownTimeout);
+        if (pending > 0) {
+            LOGGER.warn("Shutdown timed out with {} positions still pending", pending);
         }
     }
 
