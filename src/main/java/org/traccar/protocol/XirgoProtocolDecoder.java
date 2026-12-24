@@ -56,16 +56,16 @@ public class XirgoProtocolDecoder extends BaseProtocolDecoder {
             .number("(d+),")                     // event
             .number("(dddd)/(dd)/(dd),")         // date (yyyy/mm/dd)
             .number("(dd):(dd):(dd),")           // time (hh:mm:ss)
-            .number("(-?d+.?d*),")               // latitude
-            .number("(-?d+.?d*),")               // longitude
-            .number("(-?d+.?d*),")               // altitude
-            .number("(d+.?d*),")                 // speed
-            .number("(d+.?d*),")                 // course
+            .number("(-?d+(?:.d*)?),")           // latitude
+            .number("(-?d+(?:.d*)?),")           // longitude
+            .number("(-?d+(?:.d*)?),")           // altitude
+            .number("(d+(?:.d*)?),")             // speed
+            .number("(d+(?:.d*)?),")             // course
             .number("(d+),")                     // satellites
-            .number("(d+.?d*),")                 // hdop
+            .number("(d+(?:.d*)?),")             // hdop
             .number("(d+.d+),")                  // battery
             .number("(d+),")                     // gsm
-            .number("(d+.?d*),")                 // odometer
+            .number("(d+(?:.d*)?),")             // odometer
             .number("(d+),")                     // gps
             .any()
             .compile();
@@ -76,18 +76,18 @@ public class XirgoProtocolDecoder extends BaseProtocolDecoder {
             .number("(d+),")                     // event
             .number("(dddd)/(dd)/(dd),")         // date (yyyy/mm/dd)
             .number("(dd):(dd):(dd),")           // time (hh:mm:ss)
-            .number("(-?d+.?d*),")               // latitude
-            .number("(-?d+.?d*),")               // longitude
-            .number("(-?d+.?d*),")               // altitude
-            .number("(d+.?d*),")                 // speed
-            .number("d+.?d*,")                   // acceleration
-            .number("d+.?d*,")                   // deceleration
+            .number("(-?d+(?:.d*)?),")           // latitude
+            .number("(-?d+(?:.d*)?),")           // longitude
+            .number("(-?d+(?:.d*)?),")           // altitude
+            .number("(d+(?:.d*)?),")             // speed
+            .number("d+(?:.d*)?,")               // acceleration
+            .number("d+(?:.d*)?,")               // deceleration
             .number("d+,")
-            .number("(d+.?d*),")                 // course
+            .number("(d+(?:.d*)?),")             // course
             .number("(d+),")                     // satellites
-            .number("(d+.?d*),")                 // hdop
-            .number("(d+.?d*),")                 // odometer
-            .number("(d+.?d*),")                 // fuel consumption
+            .number("(d+(?:.d*)?),")             // hdop
+            .number("(d+(?:.d*)?),")             // odometer
+            .number("(d+(?:.d*)?),")             // fuel consumption
             .number("(d+.d+),")                  // battery
             .number("(d+),")                     // gsm
             .number("(d+),")                     // gps
@@ -97,8 +97,8 @@ public class XirgoProtocolDecoder extends BaseProtocolDecoder {
             .expression("([01])")                // input 1
             .expression("([01])")                // input 1
             .expression("([01]),")               // output 1
-            .number("(d+.?d*),")                 // adc 1
-            .number("(d+.?d*),")                 // fuel level
+            .number("(d+(?:.d*)?),")             // adc 1
+            .number("(d+(?:.d*)?),")             // fuel level
             .number("d+,")                       // engine load
             .number("(d+),")                     // engine hours
             .number("(d+),")                     // oil pressure

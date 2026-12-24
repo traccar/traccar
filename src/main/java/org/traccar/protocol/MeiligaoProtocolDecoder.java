@@ -48,13 +48,13 @@ public class MeiligaoProtocolDecoder extends BaseProtocolDecoder {
             .expression("([NS]),")
             .number("(d+)(dd.d+),")              // longitude
             .expression("([EW]),")
-            .number("(d+.?d*)?,")                // speed
-            .number("(d+.?d*)?,")                // course
+            .number("(d+(?:.d*)?)?,")            // speed
+            .number("(d+(?:.d*)?)?,")            // course
             .number("(dd)(dd)(dd)")              // date (ddmmyy)
             .expression("[^\\|]*")
             .groupBegin()
             .number("|(d+.d+)?")                 // hdop
-            .number("|(-?d+.?d*)?")              // altitude
+            .number("|(-?d+(?:.d*)?)?")          // altitude
             .number("|(xxxx)?")                  // state
             .groupBegin()
             .number("|(xxxx),(xxxx)")            // adc
@@ -105,7 +105,7 @@ public class MeiligaoProtocolDecoder extends BaseProtocolDecoder {
             .number("(d+.d+),")                  // instantaneous fuel
             .number("(d+.d+),")                  // average fuel
             .number("(d+.d+),")                  // driving range
-            .number("(d+.?d*),")                 // odometer
+            .number("(d+(?:.d*)?),")             // odometer
             .number("(d+.d+),")                  // single fuel consumption
             .number("(d+.d+),")                  // total fuel consumption
             .number("(d+),")                     // error code count

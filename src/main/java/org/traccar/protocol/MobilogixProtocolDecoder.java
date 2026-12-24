@@ -52,8 +52,8 @@ public class MobilogixProtocolDecoder extends BaseProtocolDecoder {
             .number("(d),")                      // valid
             .number("(-?d+.d+),")                // latitude
             .number("(-?d+.d+),")                // longitude
-            .number("(d+.?d*),")                 // speed
-            .number("(d+.?d*)")                  // course
+            .number("(d+(?:.d*)?),")             // speed
+            .number("(d+(?:.d*)?)")              // course
             .groupEnd("?")
             .any()
             .compile();

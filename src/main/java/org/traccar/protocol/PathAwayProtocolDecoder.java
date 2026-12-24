@@ -50,9 +50,9 @@ public class PathAwayProtocolDecoder extends BaseProtocolDecoder {
             .number("(dd)(dd)(dd),")             // time (hhmmss)
             .number("(-?d+.d+),")                // latitude
             .number("(-?d+.d+),")                // longitude
-            .number("(-?d+.?d*),")               // altitude
-            .number("(-?d+.?d*),")               // speed
-            .number("(-?d+.?d*),")               // course
+            .number("(-?d+(?:.d*)?),")           // altitude
+            .number("(-?d+(?:.d*)?),")           // speed
+            .number("(-?d+(?:.d*)?),")           // course
             .any()
             .compile();
 

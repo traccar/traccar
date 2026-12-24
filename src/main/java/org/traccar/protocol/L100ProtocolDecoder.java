@@ -50,18 +50,18 @@ public class L100ProtocolDecoder extends BaseProtocolDecoder {
             .expression("([NS]),")
             .number("(d+)(dd.d+),")              // longitude
             .expression("([EW]),")
-            .number("(d+.?d*)?,")                // speed
-            .number("(d+.?d*)?,")                // course
+            .number("(d+(?:.d*)?)?,")            // speed
+            .number("(d+(?:.d*)?)?,")            // course
             .number("(dd)(dd)(dd),")             // date (ddmmyy)
             .any()
             .text("#")
             .number("([01]+),")                  // io status
-            .number("(d+.?d*|N.C),")             // adc
+            .number("(d+(?:.d*)?|N.C),")         // adc
             .expression("[^,]*,")                // reserved
             .expression("[^,]*,")                // reserved
-            .number("(d+.?d*),")                 // odometer
-            .number("(d+.?d*),")                 // temperature
-            .number("(d+.?d*),")                 // battery
+            .number("(d+(?:.d*)?),")             // odometer
+            .number("(d+(?:.d*)?),")             // temperature
+            .number("(d+(?:.d*)?),")             // battery
             .number("(d+),")                     // rssi
             .number("(d+),")                     // mcc
             .number("(d+),")                     // mnc
@@ -122,7 +122,7 @@ public class L100ProtocolDecoder extends BaseProtocolDecoder {
             .expression("([AV]),")               // validity
             .number("(d+.d+),([NS]),")           // latitude
             .number("(d+.d+),([EW]),")           // longitude
-            .number("(d+.?d*),")                 // speed
+            .number("(d+(?:.d*)?),")             // speed
             .expression("(?:GPS|GSM|INV),")
             .number("(d+),")                     // battery
             .number("(d+),")                     // mcc

@@ -45,7 +45,7 @@ public class WondexProtocolDecoder extends BaseProtocolDecoder {
             .number("(-?d+.d+),")                // latitude
             .number("(d+),")                     // speed
             .number("(d+),")                     // course
-            .number("(-?d+.?d*),")               // altitude
+            .number("(-?d+(?:.d*)?),")           // altitude
             .number("(d+),")                     // satellites
             .number("(d+),?")                    // event
             .number("(d+.d+)V,").optional()      // battery

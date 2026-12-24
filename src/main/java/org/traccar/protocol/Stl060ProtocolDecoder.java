@@ -42,8 +42,8 @@ public class Stl060ProtocolDecoder extends BaseProtocolDecoder {
             .number("(dd):(dd):(dd),")           // time (hh:mm:ss)
             .number("(dd)(dd).?(d+)([NS]),")     // latitude
             .number("(ddd)(dd).?(d+)([EW]),")    // longitude
-            .number("(d+.?d*),")                 // speed
-            .number("(d+.?d*),")                 // course
+            .number("(d+(?:.d*)?),")             // speed
+            .number("(d+(?:.d*)?),")             // course
             .groupBegin()
             .number("(d+),")                     // odometer
             .number("(d+),")                     // Ignition

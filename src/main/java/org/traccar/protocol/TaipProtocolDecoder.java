@@ -76,8 +76,8 @@ public class TaipProtocolDecoder extends BaseProtocolDecoder {
             .number(",(d{4})(d{4})")             // power / battery
             .number(",(d+)")                     // rpm
             .groupBegin()
-            .number(",([-+]?d+.?d*)")            // temperature 1
-            .number(",([-+]?d+.?d*)")            // temperature 2
+            .number(",([-+]?d+(?:.d*)?)")        // temperature 1
+            .number(",([-+]?d+(?:.d*)?)")        // temperature 2
             .groupEnd("?")
             .number(",(xx)")                     // alarm
             .or()

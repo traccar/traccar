@@ -37,7 +37,7 @@ public class ManPowerProtocolDecoder extends BaseProtocolDecoder {
             .number("(d+),")                     // imei
             .expression("[^,]*,[^,]*,")
             .expression("([^,]*),")              // status
-            .number("d+,d+,d+.?d*,")
+            .number("d+,d+,d+(?:.d*)?,")
             .number("(dd)(dd)(dd)")              // date (yymmdd)
             .number("(dd)(dd)(dd),")             // time (hhmmss)
             .expression("([AV]),")               // validity
@@ -45,7 +45,7 @@ public class ManPowerProtocolDecoder extends BaseProtocolDecoder {
             .expression("([NS]),")
             .number("(ddd)(dd.dddd),")           // longitude
             .expression("([EW])?,")
-            .number("(d+.?d*),")                 // speed
+            .number("(d+(?:.d*)?),")             // speed
             .any()
             .compile();
 

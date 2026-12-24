@@ -42,9 +42,9 @@ public class ArknavProtocolDecoder extends BaseProtocolDecoder {
             .expression("([NS]),")
             .number("(ddd)(dd.d+),")             // longitude
             .expression("([EW]),")
-            .number("(d+.?d*),")                 // speed
-            .number("(d+.?d*),")                 // course
-            .number("(d+.?d*),")                 // hdop
+            .number("(d+(?:.d*)?),")             // speed
+            .number("(d+(?:.d*)?),")             // course
+            .number("(d+(?:.d*)?),")             // hdop
             .number("(dd):(dd):(dd) ")           // time (hh:mm:ss)
             .number("(dd)-(dd)-(dd),")           // date (dd-mm-yy)
             .any()

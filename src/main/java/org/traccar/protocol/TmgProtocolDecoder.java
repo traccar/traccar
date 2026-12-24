@@ -46,10 +46,10 @@ public class TmgProtocolDecoder extends BaseProtocolDecoder {
             .expression("([NS]),")
             .number("(ddd)(dd.d+),")             // longitude
             .expression("([EW]),")
-            .number("(d+.?d*),")                 // speed
-            .number("(d+.?d*),")                 // course
+            .number("(d+(?:.d*)?),")             // speed
+            .number("(d+(?:.d*)?),")             // course
             .groupBegin()
-            .number("(-?d+.?d*),")               // altitude
+            .number("(-?d+(?:.d*)?),")           // altitude
             .number("(d+.d+),")                  // hdop
             .number("(d+),")                     // satellites
             .number("(d+),")                     // visible satellites
@@ -57,14 +57,14 @@ public class TmgProtocolDecoder extends BaseProtocolDecoder {
             .number("(d+),")                     // rssi
             .number("[^,]*,")                    // cid
             .expression("([01]),")               // ignition
-            .number("(d+.?d*),")                 // battery
-            .number("(d+.?d*),")                 // power
+            .number("(d+(?:.d*)?),")             // battery
+            .number("(d+(?:.d*)?),")             // power
             .expression("([01]+),")              // input
             .expression("([01]+),")              // output
             .expression("[01]+,")                // temper status
-            .number("(d+.?d*)[^,]*,")            // adc1
-            .number("(d+.?d*)[^,]*,")            // adc2
-            .number("d+.?d*,")                   // trip meter
+            .number("(d+(?:.d*)?)(?:[^,d][^,]*)?,") // adc1
+            .number("(d+(?:.d*)?)(?:[^,d][^,]*)?,") // adc2
+            .number("d+(?:.d*)?,")               // trip meter
             .expression("([^,]*),")              // software version
             .expression("([^,]*),").optional()   // rfid
             .or()

@@ -40,10 +40,10 @@ public class CguardProtocolDecoder extends BaseProtocolDecoder {
             .number("(dd)(dd)(dd)")              // time (hhmmss)
             .number(":(-?d+.d+)")                // longitude
             .number(":(-?d+.d+)")                // latitude
-            .number(":(d+.?d*)")                 // speed
-            .number(":(?:NAN|(d+.?d*))")         // accuracy
-            .number(":(?:NAN|(d+.?d*))")         // course
-            .number(":(?:NAN|(d+.?d*))").optional() // altitude
+            .number(":(d+(?:.d*)?)")             // speed
+            .number(":(?:NAN|(d+(?:.d*)?))")     // accuracy
+            .number(":(?:NAN|(d+(?:.d*)?))")     // course
+            .number(":(?:NAN|(d+(?:.d*)?))").optional() // altitude
             .compile();
 
     private static final Pattern PATTERN_BC = new PatternBuilder()

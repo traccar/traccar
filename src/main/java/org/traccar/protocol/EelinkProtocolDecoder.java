@@ -385,16 +385,16 @@ public class EelinkProtocolDecoder extends BaseProtocolDecoder {
 
     private static final Pattern PATTERN = new PatternBuilder()
             .text("Lat:")
-            .number("([NS])(d+.d+)")             // latitude
+            .number("([NS])(d+.d++)")            // latitude
             .any()
             .text("Lon:")
-            .number("([EW])(d+.d+)")             // longitude
+            .number("([EW])(d+.d++)")            // longitude
             .any()
             .text("Course:")
-            .number("(d+.d+)")                   // course
+            .number("(d+.d++)")                  // course
             .any()
             .text("Speed:")
-            .number("(d+.d+)")                   // speed
+            .number("(d+.d++)")                  // speed
             .any()
             .expression("Date ?Time:")
             .number("(dddd)-(dd)-(dd) ")         // date

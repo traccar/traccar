@@ -199,8 +199,8 @@ public class H02ProtocolDecoder extends BaseProtocolDecoder {
             .or()
             .number("(d+)(dd)(d{4}),([EW]),")    // longitude
             .groupEnd()
-            .number(" *(d+.?d*),")               // speed
-            .number("(d+.?d*)?,")                // course
+            .number(" *(d+(?:.d*)?),")           // speed
+            .number("(d+(?:.d*)?)?,")            // course
             .number("(?:d+,)?")                  // battery
             .number("(?:(dd)(dd)(dd))?")         // date (ddmmyy)
             .groupBegin()

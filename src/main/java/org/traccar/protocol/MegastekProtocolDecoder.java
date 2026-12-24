@@ -273,11 +273,11 @@ public class MegastekProtocolDecoder extends BaseProtocolDecoder {
             .number("(d+),")                     // adc3
             .groupEnd()
             .groupBegin()
-            .number("(-?d+.?d*)")                // temperature 1
+            .number("(-?d+(?:.d*)?)")            // temperature 1
             .or().text(" ")
             .groupEnd("?").text(",")
             .groupBegin()
-            .number("(-?d+.?d*)")                // temperature 2
+            .number("(-?d+(?:.d*)?)")            // temperature 2
             .or().text(" ")
             .groupEnd("?").text(",")
             .groupBegin()

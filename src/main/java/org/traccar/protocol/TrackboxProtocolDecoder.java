@@ -39,7 +39,7 @@ public class TrackboxProtocolDecoder extends BaseProtocolDecoder {
             .number("(dd)(dd.dddd)([NS]),")      // latitude
             .number("(ddd)(dd.dddd)([EW]),")     // longitude
             .number("(d+.d),")                   // hdop
-            .number("(-?d+.?d*),")               // altitude
+            .number("(-?d+(?:.d*)?),")           // altitude
             .number("(d),")                      // fix type
             .number("(d+.d+),")                  // course
             .number("d+.d+,")                    // speed (kph)

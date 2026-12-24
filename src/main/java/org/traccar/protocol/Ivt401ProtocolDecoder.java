@@ -43,7 +43,7 @@ public class Ivt401ProtocolDecoder extends BaseProtocolDecoder {
             .number("([-+]d+.d+),")              // longitude
             .number("(d+),")                     // speed
             .number("(d+),")                     // course
-            .number("(-?d+.?d*),")               // altitude
+            .number("(-?d+(?:.d*)?),")           // altitude
             .number("d+,")                       // satellites or battery status
             .number("(d),")                      // gps status
             .number("(d+),")                     // rssi
@@ -52,7 +52,7 @@ public class Ivt401ProtocolDecoder extends BaseProtocolDecoder {
             .number("(d+.d+),")                  // adc
             .number("(d+.d+),")                  // power
             .number("(d+.d+),")                  // battery
-            .number("(-?d+.?d*),")               // pcb temp
+            .number("(-?d+(?:.d*)?),")           // pcb temp
             .expression("([^,]+),")              // temp
             .number("(d+),")                     // movement
             .number("(d+.d+),")                  // acceleration

@@ -47,12 +47,12 @@ public class MaestroProtocolDecoder extends BaseProtocolDecoder {
             .number("(dd):(dd):(dd),")           // time (hh:mm:ss)
             .number("(-?d+.d+),")                // longitude
             .number("(-?d+.d+),")                // latitude
-            .number("(d+.?d*),")                 // altitude
-            .number("(d+.?d*),")                 // speed
-            .number("(d+.?d*),")                 // course
+            .number("(d+(?:.d*)?),")             // altitude
+            .number("(d+(?:.d*)?),")             // speed
+            .number("(d+(?:.d*)?),")             // course
             .number("(d+),")                     // satellites
-            .number("(d+.?d*),")                 // hdop
-            .number("(d+.?d*)")                  // odometer
+            .number("(d+(?:.d*)?),")             // hdop
+            .number("(d+(?:.d*)?)")              // odometer
             .number(",(d+)").optional()          // adc
             .any()
             .compile();

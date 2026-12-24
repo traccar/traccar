@@ -42,7 +42,7 @@ public class NtoProtocolDecoder extends BaseProtocolDecoder {
             .expression("([AVM]),")              // validity
             .number("([NS]),(dd)(dd.d+),")       // latitude
             .number("([EW]),(ddd)(dd.d+),")      // longitude
-            .number("(d+.?d*),")                 // speed
+            .number("(d+(?:.d*)?),")             // speed
             .number("(d+),")                     // course
             .number("(x+),")                     // status
             .any()

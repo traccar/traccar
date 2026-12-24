@@ -271,11 +271,11 @@ public class GlobalSatProtocolDecoder extends BaseProtocolDecoder {
             .number("(ddd)(dd.d+),")             // longitude (dddmm.mmmm)
             .expression("([NS])")
             .number("(dd)(dd.d+),")              // latitude (ddmm.mmmm)
-            .number("(d+.?d*),")                 // altitude
-            .number("(d+.?d*),")                 // speed
-            .number("(d+.?d*)?,")                // course
+            .number("(d+(?:.d*)?),")             // altitude
+            .number("(d+(?:.d*)?),")             // speed
+            .number("(d+(?:.d*)?)?,")            // course
             .number("(d+)[,*]")                  // satellites
-            .number("(d+.?d*)")                  // hdop
+            .number("(d+(?:.d*)?)")              // hdop
             .compile();
 
     private Position decodeAlternative(Channel channel, SocketAddress remoteAddress, String sentence) {

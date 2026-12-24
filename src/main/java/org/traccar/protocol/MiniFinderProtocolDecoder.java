@@ -42,8 +42,8 @@ public class MiniFinderProtocolDecoder extends BaseProtocolDecoder {
             .compile();
 
     private static final Pattern PATTERN_STATE = new PatternBuilder()
-            .number("(d+.?d*),")                 // speed (km/h)
-            .number("(d+.?d*),")                 // course
+            .number("(d+(?:.d*)?),")             // speed (km/h)
+            .number("(d+(?:.d*)?),")             // course
             .number("(x+),")                     // flags
             .number("(-?d+.d+),")                // altitude (meters)
             .number("(d+),")                     // battery (percentage)
@@ -68,7 +68,7 @@ public class MiniFinderProtocolDecoder extends BaseProtocolDecoder {
             .expression(PATTERN_STATE.pattern())
             .number("(d+),")                     // satellites in use
             .number("(d+),")                     // satellites in view
-            .number("(d+.?d*)")                  // hdop
+            .number("(d+(?:.d*)?)")              // hdop
             .compile();
 
     private void decodeFix(Position position, Parser parser) {

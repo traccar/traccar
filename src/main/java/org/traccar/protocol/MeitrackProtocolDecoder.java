@@ -60,9 +60,9 @@ public class MeitrackProtocolDecoder extends BaseProtocolDecoder {
             .number("([AV]),")                   // validity
             .number("(d+),")                     // satellites
             .number("(d+),")                     // rssi
-            .number("(d+.?d*),")                 // speed
+            .number("(d+(?:.d*)?),")             // speed
             .number("(d+),")                     // course
-            .number("(d+.?d*),")                 // hdop
+            .number("(d+(?:.d*)?),")             // hdop
             .number("(-?d+),")                   // altitude
             .number("(d+),")                     // odometer
             .number("(d+),")                     // runtime

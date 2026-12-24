@@ -42,8 +42,8 @@ public class FoxProtocolDecoder extends BaseProtocolDecoder {
             .expression("([NS]),")
             .number("(ddd)(dd.d+),")             // longitude
             .expression("([EW]),")
-            .number("(d+.?d*)?,")                // speed
-            .number("(d+.?d*)?,")                // course
+            .number("(d+(?:.d*)?)?,")            // speed
+            .number("(d+(?:.d*)?)?,")            // course
             .expression("[^,]*,")                // cell info
             .number("([01]+) ")                  // input
             .number("(d+) ")                     // power

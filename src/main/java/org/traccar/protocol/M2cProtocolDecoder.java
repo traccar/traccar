@@ -60,7 +60,7 @@ public class M2cProtocolDecoder extends BaseProtocolDecoder {
             .number("(d+),")                     // battery
             .number("(d+),")                     // adc 1
             .number("(d+),")                     // adc 2
-            .number("(d+.?d*),")                 // temperature
+            .number("(d+(?:.d*)?),")             // temperature
             .any()
             .compile();
 

@@ -58,9 +58,9 @@ public class GpsGateProtocolDecoder extends BaseProtocolDecoder {
             .expression("([NS]),")
             .number("(d+)(dd.d+),")              // longitude
             .expression("([EW]),")
-            .number("(d+.?d*),")                 // altitude
-            .number("(d+.?d*),")                 // speed
-            .number("(d+.?d*)?,")                // course
+            .number("(d+(?:.d*)?),")             // altitude
+            .number("(d+(?:.d*)?),")             // speed
+            .number("(d+(?:.d*)?)?,")            // course
             .number("(dd)(dd)(dd),")             // date (ddmmyy)
             .number("(dd)(dd)(dd).?d*,")         // time (hhmmss)
             .expression("([01])")                // validity

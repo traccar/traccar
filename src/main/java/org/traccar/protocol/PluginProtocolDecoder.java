@@ -42,19 +42,19 @@ public class PluginProtocolDecoder extends BaseProtocolDecoder {
             .number("(dd)(dd)(dd),")             // time (hhmmss)
             .number("(-?d+.d+),")                // longitude
             .number("(-?d+.d+),")                // latitude
-            .number("(d+.?d*),")                 // speed
+            .number("(d+(?:.d*)?),")             // speed
             .number("(d+),")                     // course
             .number("(-?d+),")                   // altitude
             .number("(-?d+),")                   // satellites
             .number("d+,")                       // type
-            .number("(d+.?d*),")                 // odometer
+            .number("(d+(?:.d*)?),")             // odometer
             .number("(d+),")                     // status
-            .number("(d+.?d*),")                 // fuel
+            .number("(d+(?:.d*)?),")             // fuel
             .expression("[^,]*,")
             .text("0")
             .groupBegin()
-            .number(",(-?d+.?d*)")               // temperature 1
-            .number(",(-?d+.?d*)")               // temperature 2
+            .number(",(-?d+(?:.d*)?)")           // temperature 1
+            .number(",(-?d+(?:.d*)?)")           // temperature 2
             .number(",d+")                       // oil level
             .number(",(d+)")                     // rpm
             .number(",(d+)")                     // obd speed

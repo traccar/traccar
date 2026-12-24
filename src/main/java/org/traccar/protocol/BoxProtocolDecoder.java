@@ -43,9 +43,9 @@ public class BoxProtocolDecoder extends BaseProtocolDecoder {
             .text("G,")
             .number("(-?d+.d+),")                // latitude
             .number("(-?d+.d+),")                // longitude
-            .number("(d+.?d*),")                 // speed
-            .number("(d+.?d*),")                 // course
-            .number("(d+.?d*),")                 // distance
+            .number("(d+(?:.d*)?),")             // speed
+            .number("(d+(?:.d*)?),")             // course
+            .number("(d+(?:.d*)?),")             // distance
             .number("(d+),")                     // event
             .number("(d+)")                      // status
             .groupBegin()

@@ -40,9 +40,9 @@ public class MtxProtocolDecoder extends BaseProtocolDecoder {
             .number("(dd)(dd)(dd),")             // time (hhmmss)
             .number("(-?d+.d+),")                // latitude
             .number("(-?d+.d+),")                // longitude
-            .number("(d+.?d*),")                 // speed
+            .number("(d+(?:.d*)?),")             // speed
             .number("(d+),")                     // course
-            .number("(d+.?d*),")                 // odometer
+            .number("(d+(?:.d*)?),")             // odometer
             .groupBegin()
             .number("d+")
             .or()

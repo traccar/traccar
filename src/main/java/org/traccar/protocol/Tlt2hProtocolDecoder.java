@@ -73,8 +73,8 @@ public class Tlt2hProtocolDecoder extends BaseProtocolDecoder {
             .expression("([NS]),")
             .number("(d+)(dd.d+),")              // longitude
             .number("([EW]),")
-            .number("(d+.?d*)?,")                // speed
-            .number("(d+.?d*)?,")                // course
+            .number("(d+(?:.d*)?)?,")            // speed
+            .number("(d+(?:.d*)?)?,")            // course
             .number("(dd)(dd)(dd)")              // date (ddmmyy)
             .groupEnd("?")
             .any()

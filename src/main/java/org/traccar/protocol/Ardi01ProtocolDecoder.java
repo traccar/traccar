@@ -39,9 +39,9 @@ public class Ardi01ProtocolDecoder extends BaseProtocolDecoder {
             .number("(dd)(dd)(dd),")             // time (hhmmss)
             .number("(-?d+.d+),")                // longitude
             .number("(-?d+.d+),")                // latitude
-            .number("(d+.?d*),")                 // speed
-            .number("(d+.?d*),")                 // course
-            .number("(-?d+.?d*),")               // altitude
+            .number("(d+(?:.d*)?),")             // speed
+            .number("(d+(?:.d*)?),")             // course
+            .number("(-?d+(?:.d*)?),")           // altitude
             .number("(d+),")                     // satellites
             .number("(d+),")                     // event
             .number("(d+),")                     // battery

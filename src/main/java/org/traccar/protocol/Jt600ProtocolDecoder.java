@@ -351,7 +351,7 @@ public class Jt600ProtocolDecoder extends BaseProtocolDecoder {
             .expression("([TF]),")               // validity
             .number("(d+.d+),([NS]),")           // latitude
             .number("(d+.d+),([EW]),")           // longitude
-            .number("(d+.?d*),")                 // speed
+            .number("(d+(?:.d*)?),")             // speed
             .number("(d+),")                     // course
             .number("(d+),")                     // satellites
             .number("(d+)%,")                    // battery

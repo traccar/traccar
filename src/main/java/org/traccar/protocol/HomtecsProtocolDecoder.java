@@ -43,11 +43,11 @@ public class HomtecsProtocolDecoder extends BaseProtocolDecoder {
             .expression("([NS]),")
             .number("(ddd)(dd.d+),")             // longitude
             .expression("([EW]),")
-            .number("(d+.?d*)?,")                // speed
-            .number("(d+.?d*)?,")                // course
+            .number("(d+(?:.d*)?)?,")            // speed
+            .number("(d+(?:.d*)?)?,")            // course
             .number("(d),")                      // fix status
-            .number("(d+.?d*)?,")                // hdop
-            .number("(d+.?d*)?")                 // altitude
+            .number("(d+(?:.d*)?)?,")            // hdop
+            .number("(d+(?:.d*)?)?")             // altitude
             .compile();
 
     @Override

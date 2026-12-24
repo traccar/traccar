@@ -69,7 +69,7 @@ public class GoSafeProtocolDecoder extends BaseProtocolDecoder {
             .number("([EW])(d+.d+);")            // longitude
             .number("(d+)?;")                    // speed
             .number("(d+);")                     // course
-            .number("(d+.?d*)").optional()       // hdop
+            .number("(d+(?:.d*)?)").optional()   // hdop
             .number("(dd)(dd)(dd)")              // date (ddmmyy)
             .any()
             .compile();

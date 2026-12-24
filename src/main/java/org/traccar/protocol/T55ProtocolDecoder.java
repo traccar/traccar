@@ -49,8 +49,8 @@ public class T55ProtocolDecoder extends BaseProtocolDecoder {
             .expression("([NS]),")
             .number("(d{2,3})(dd.d+),")          // longitude
             .expression("([EW]),")
-            .number("(d+.?d*)?,")                // speed
-            .number("(d+.?d*)?,")                // course
+            .number("(d+(?:.d*)?)?,")            // speed
+            .number("(d+(?:.d*)?)?,")            // course
             .number("(dd)(dd)(dd),")             // date (ddmmyy)
             .expression("[^*]+")
             .text("*")
@@ -74,8 +74,8 @@ public class T55ProtocolDecoder extends BaseProtocolDecoder {
             .expression("([EW]),")
             .number("(d+),")                     // fix quality
             .number("(d+),")                     // satellites
-            .number("(d+.?d*),")                 // hdop
-            .number("(-?d+.?d*),")               // altitude
+            .number("(d+(?:.d*)?),")             // hdop
+            .number("(-?d+(?:.d*)?),")           // altitude
             .any()
             .compile();
 
@@ -98,8 +98,8 @@ public class T55ProtocolDecoder extends BaseProtocolDecoder {
             .expression("([NS]),")
             .number("(ddd)(dd.d+),")             // longitude
             .expression("([EW]),,,")
-            .number("(d+.?d*)?,")                // speed
-            .number("(d+.?d*)?,")                // course
+            .number("(d+(?:.d*)?)?,")            // speed
+            .number("(d+(?:.d*)?)?,")            // course
             .any()
             .compile();
 
@@ -113,7 +113,7 @@ public class T55ProtocolDecoder extends BaseProtocolDecoder {
             .number("(d+.d+),")                  // speed
             .number("(d+.d+),")                  // course
             .number("(-?d+.d+),")                // altitude
-            .number("(d+.?d*),")                 // battery
+            .number("(d+(?:.d*)?),")             // battery
             .any()
             .compile();
 

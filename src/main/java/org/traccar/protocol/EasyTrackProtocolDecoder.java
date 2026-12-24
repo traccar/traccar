@@ -93,7 +93,7 @@ public class EasyTrackProtocolDecoder extends BaseProtocolDecoder {
             .number("C(d+);")                    // coolant temperature
             .number("L(d+.d);")                  // fuel level
             .number("[XY][MH]d+.d+;")
-            .number("Md+.?d*;")                  // mileage
+            .number("Md+(?:.d*)?;")              // mileage
             .number("F(d+.d+);")                 // fuel consumption
             .number("T(d+);")                    // engine time
             .any()

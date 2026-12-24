@@ -59,7 +59,7 @@ public class Xrb28ProtocolDecoder extends BaseProtocolDecoder {
             .number("(d+),")                     // satellites
             .number("(d+.d+),")                  // hdop
             .number("(dd)(dd)(dd),")             // date (ddmmyy)
-            .number("(-?d+.?d*),")               // altitude
+            .number("(-?d+(?:.d*)?),")           // altitude
             .expression(".,")                    // height unit
             .expression(".#")                    // mode
             .compile();

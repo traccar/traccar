@@ -43,8 +43,8 @@ public class Tr900ProtocolDecoder extends BaseProtocolDecoder {
             .expression("([NS])")
             .number("(dd)(dd.d+),")              // latitude
             .expression("[^,]*,")                // command
-            .number("(d+.?d*),")                 // speed
-            .number("(d+.?d*),")                 // course
+            .number("(d+(?:.d*)?),")             // speed
+            .number("(d+(?:.d*)?),")             // course
             .number("(d+),")                     // gsm
             .number("(d+),")                     // event
             .number("(d+)-")                     // adc

@@ -64,8 +64,8 @@ public class VisiontekProtocolDecoder extends BaseProtocolDecoder {
             .number("(d+),")                     // odometer
             .number("([01],[01],[01],[01]),")    // input
             .number("([01],[01],[01],[01]),")    // output
-            .number("(d+.?d*),")                 // adc 1
-            .number("(d+.?d*),")                 // adc 2
+            .number("(d+(?:.d*)?),")             // adc 1
+            .number("(d+(?:.d*)?),")             // adc 2
             .groupEnd("?")
             .any()
             .expression("([AV])")                // validity

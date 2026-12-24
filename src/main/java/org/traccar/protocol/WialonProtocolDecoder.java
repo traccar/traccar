@@ -59,12 +59,12 @@ public class WialonProtocolDecoder extends BaseProtocolDecoder {
             .expression("(?:NA|([NS]));")
             .number("(?:NA|(d+)(dd.d+));")       // longitude
             .expression("(?:NA|([EW]));")
-            .number("(?:NA|(d+.?d*))?;")         // speed
-            .number("(?:NA|(d+.?d*))?;")         // course
-            .number("(?:NA|(-?d+.?d*));")        // altitude
+            .number("(?:NA|(d+(?:.d*)?))?;")     // speed
+            .number("(?:NA|(d+(?:.d*)?))?;")     // course
+            .number("(?:NA|(-?d+(?:.d*)?));")    // altitude
             .number("(?:NA|(d+))")               // satellites
             .groupBegin().text(";")
-            .number("(?:NA|(d+.?d*));")          // hdop
+            .number("(?:NA|(d+(?:.d*)?));")      // hdop
             .number("(?:NA|(d+));")              // inputs
             .number("(?:NA|(d+));")              // outputs
             .expression("(?:NA|([^;]*));")       // adc

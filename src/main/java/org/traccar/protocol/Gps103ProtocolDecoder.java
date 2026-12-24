@@ -76,9 +76,9 @@ public class Gps103ProtocolDecoder extends BaseProtocolDecoder {
             .expression("([EW]),").optional()
             .number("(d+)(dd.d+),")              // longitude (dddmm.mmmm)
             .expression("([EW])?,").optional()
-            .number("(d+.?d*)?").optional()      // speed
-            .number(",(d+.?d*)?").optional()     // course
-            .number(",(-?d+.?d*)?").optional()   // altitude
+            .number("(d+(?:.d*)?)?").optional()  // speed
+            .number(",(d+(?:.d*)?)?").optional() // course
+            .number(",(-?d+(?:.d*)?)?").optional() // altitude
             .number(",([01])?").optional()       // ignition
             .number(",([01])?").optional()       // door
             .groupBegin()
@@ -101,9 +101,9 @@ public class Gps103ProtocolDecoder extends BaseProtocolDecoder {
             .number("(d+.d+)?,")                 // fuel average
             .number("(d+)?,")                    // hours
             .number("(d+),")                     // speed
-            .number("(d+.?d*%),")                // power load
+            .number("(d+(?:.d*)?%),")            // power load
             .number("(?:([-+]?d+)|[-+]?),")      // temperature
-            .number("(d+.?d*%),")                // throttle
+            .number("(d+(?:.d*)?%),")            // throttle
             .number("(d+),")                     // rpm
             .number("(d+.d+),")                  // battery
             .number("([^;]*)")                   // dtcs
@@ -114,9 +114,9 @@ public class Gps103ProtocolDecoder extends BaseProtocolDecoder {
             .text("imei:")
             .number("(d+),")                     // imei
             .expression("[^,]+,")
-            .expression("(?:-+|(.+)),")          // event
-            .expression("(?:-+|(.+)),")          // sensor id
-            .expression("(?:-+|(.+)),")          // sensor voltage
+            .expression("(?:-+|([^,]+)),")       // event
+            .expression("(?:-+|([^,]+)),")       // sensor id
+            .expression("(?:-+|([^,]+)),")       // sensor voltage
             .number("(dd)(dd)(dd),")             // time (hhmmss)
             .number("(dd)(dd)(dd),")             // date (ddmmyy)
             .number("(d+),")                     // rssi

@@ -68,18 +68,18 @@ public class ItsProtocolDecoder extends BaseProtocolDecoder {
             .number("(d+.d+),([NS]),")           // latitude
             .number("(d+.d+),([EW]),")           // longitude
             .groupBegin()
-            .number("(d+.?d*),")                 // speed
-            .number("(d+.?d*),")                 // course
+            .number("(d+(?:.d*)?),")             // speed
+            .number("(d+(?:.d*)?),")             // course
             .number("(d+),")                     // satellites
             .groupBegin()
-            .number("(d+.?d*),")                 // altitude
-            .number("(d+.?d*),")                 // pdop
-            .number("(d+.?d*),")                 // hdop
+            .number("(d+(?:.d*)?),")             // altitude
+            .number("(d+(?:.d*)?),")             // pdop
+            .number("(d+(?:.d*)?),")             // hdop
             .expression("([^,]+)?,")             // operator
             .number("([01]),")                   // ignition
             .number("([01]),")                   // charging
-            .number("(d+.?d*),")                 // power
-            .number("(d+.?d*),")                 // battery
+            .number("(d+(?:.d*)?),")             // power
+            .number("(d+(?:.d*)?),")             // battery
             .number("([01]),")                   // emergency
             .expression("[COYN]?,")              // tamper
             .expression("(.*),")                 // cells
@@ -87,21 +87,21 @@ public class ItsProtocolDecoder extends BaseProtocolDecoder {
             .number("([01]{2}),")                // outputs
             .groupBegin()
             .number("d+,")                       // index
-            .number("(d+.?d*),")                 // odometer
-            .number("(d+.?d*),")                 // adc1
-            .number("(-?d+.?d*),")               // acceleration x
-            .number("(-?d+.?d*),")               // acceleration y
-            .number("(-?d+.?d*),")               // acceleration z
+            .number("(d+(?:.d*)?),")             // odometer
+            .number("(d+(?:.d*)?),")             // adc1
+            .number("(-?d+(?:.d*)?),")           // acceleration x
+            .number("(-?d+(?:.d*)?),")           // acceleration y
+            .number("(-?d+(?:.d*)?),")           // acceleration z
             .number("(-?d+),")                   // tilt y
             .number("(-?d+),")                   // tilt x
             .or()
             .number("d+,")                       // index
-            .number("(d+.?d*),")                 // odometer
+            .number("(d+(?:.d*)?),")             // odometer
             .number("x+,")                       // checksum
             .or()
             .number("d+,")                       // index
-            .number("(d+.?d*),")                 // adc1
-            .number("(d+.?d*),")                 // adc2
+            .number("(d+(?:.d*)?),")             // adc1
+            .number("(d+(?:.d*)?),")             // adc2
             .or()
             .number("(d+.d+),")                  // adc1
             .number("(d+),")                     // odometer
