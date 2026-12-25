@@ -7,6 +7,28 @@ import org.traccar.model.Position;
 public class Gl200TextProtocolDecoderTest extends ProtocolTest {
 
     @Test
+    public void testGl530mgFri() throws Exception {
+        var decoder = inject(new Gl200TextProtocolDecoder(null));
+        String buffered = "+BUFF:GTFRI,710402,123456789012345,,0,4,1,2,0.1,0,337.7,11.422722,49.524677,20261129100432,,,,,,,9411,100,1,0,,20261129110433,0041$";
+
+        verifyDecode(decoder, buffer(buffered),
+                position().attribute(Position.KEY_BATTERY_LEVEL, 100));
+
+        verifyDecode(decoder, buffer(
+                "+RESP:GTFRI,710402,123456789012345,,0,4,1,2,0.1,0,337.7,11.422722,49.524677,20261129100432,,,,,,,,74,1,0,,20261129110433,0041$"),
+                position().attribute(Position.KEY_BATTERY_LEVEL, 74));
+
+        verifyDecode(decoder, buffer(buffered),
+                position().deviceTime("2026-11-29T11:04:33Z"));
+
+        verifyDecode(decoder, buffer(
+                "+RESP:GTFRI,710402,123456789012345,,0,4,2,"
+                        + "2,0.1,0,337.7,11.422722,49.524677,20261129100432,,,,,,,9411,"
+                        + "2,0.1,0,337.7,11.422722,49.524677,20261129100532,,,,,,,,74,1,0,20261129110433,0042$"),
+                position(), position().attribute(Position.PREFIX_TEMP + 1, null));
+    }
+
+    @Test
     public void testDecode() throws Exception {
 
         var decoder = inject(new Gl200TextProtocolDecoder(null));
