@@ -69,7 +69,6 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Queue;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Stream;
 
 @Singleton
@@ -88,14 +87,26 @@ public class ProcessingHandler extends ChannelInboundHandlerAdapter implements B
 
     private final Map<Long, Queue<QueuedPosition>> queues = new HashMap<>();
 
-    private final AtomicInteger pending = new AtomicInteger();
+    private int pending;
 
-    int awaitPending(long timeoutMillis) throws InterruptedException {
-        long deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(timeoutMillis);
-        while (pending.get() > 0 && System.nanoTime() - deadline < 0) {
-            Thread.sleep(50);
+    private synchronized void positionReceived() {
+        pending++;
+    }
+
+    private synchronized void positionCompleted() {
+        if (--pending == 0) {
+            notifyAll();
         }
-        return pending.get();
+    }
+
+    synchronized int awaitPending(long timeoutMillis) throws InterruptedException {
+        long remaining = TimeUnit.MILLISECONDS.toNanos(timeoutMillis);
+        long deadline = System.nanoTime() + remaining;
+        while (pending > 0 && remaining > 0) {
+            TimeUnit.NANOSECONDS.timedWait(this, remaining);
+            remaining = deadline - System.nanoTime();
+        }
+        return pending;
     }
 
     private synchronized Queue<QueuedPosition> getQueue(long deviceId) {
@@ -159,11 +170,11 @@ public class ProcessingHandler extends ChannelInboundHandlerAdapter implements B
     public void channelRead(ChannelHandlerContext ctx, Object msg) throws Exception {
         if (msg instanceof Position position) {
             cacheManager.addDevice(position.getDeviceId(), null, position);
-            pending.incrementAndGet();
+            positionReceived();
             try {
                 bufferingManager.accept(ctx, position);
             } catch (RuntimeException e) {
-                pending.decrementAndGet();
+                positionCompleted();
                 throw e;
             }
         } else {
@@ -236,7 +247,7 @@ public class ProcessingHandler extends ChannelInboundHandlerAdapter implements B
             queue.poll(); // remove current position
             next = queue.peek();
         }
-        pending.decrementAndGet();
+        positionCompleted();
         if (next != null) {
             next.ctx().executor().execute(() -> processPositionHandlers(next.ctx(), next.position()));
         }
