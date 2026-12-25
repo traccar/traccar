@@ -91,6 +91,7 @@ public class McpServerHolder implements AutoCloseable {
 
         var toolSchema = McpSchema.Tool.builder(tool.name(), tool.inputSchema())
                 .title(tool.title())
+                .description(tool.description())
                 .annotations(tool.method().equals("get") ? READ_ANNOTATIONS : WRITE_ANNOTATIONS)
                 .build();
 
