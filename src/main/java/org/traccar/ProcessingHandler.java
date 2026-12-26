@@ -179,7 +179,7 @@ public class ProcessingHandler extends ChannelInboundHandlerAdapter implements B
                             processEventHandlers(ctx, position);
                         }
                     } else {
-                        finishedProcessing(ctx, position, true);
+                        finishedProcessing(ctx, position);
                     }
                 };
                 if (ctx.executor().inEventLoop()) {
@@ -194,20 +194,15 @@ public class ProcessingHandler extends ChannelInboundHandlerAdapter implements B
     private void processEventHandlers(ChannelHandlerContext ctx, Position position) {
         eventHandlers.forEach(handler -> handler.analyzePosition(
                 position, (event) -> notificationManager.updateEvents(Map.of(event, position))));
-        finishedProcessing(ctx, position, false);
+        postProcessHandler.handlePosition(position, ignore -> {
+            positionLogger.log(ctx, position);
+            finishedProcessing(ctx, position);
+        });
     }
 
-    private void finishedProcessing(ChannelHandlerContext ctx, Position position, boolean filtered) {
-        if (!filtered) {
-            postProcessHandler.handlePosition(position, ignore -> {
-                positionLogger.log(ctx, position);
-                ctx.writeAndFlush(new AcknowledgementHandler.EventHandled(position));
-                processNextPosition(position.getDeviceId());
-            });
-        } else {
-            ctx.writeAndFlush(new AcknowledgementHandler.EventHandled(position));
-            processNextPosition(position.getDeviceId());
-        }
+    private void finishedProcessing(ChannelHandlerContext ctx, Position position) {
+        ctx.writeAndFlush(new AcknowledgementHandler.EventHandled(position));
+        processNextPosition(position.getDeviceId());
         cacheManager.removeDevice(position.getDeviceId(), position);
     }
 
