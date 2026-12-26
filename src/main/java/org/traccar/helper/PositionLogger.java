@@ -1,5 +1,5 @@
 /*
- * Copyright 2024 Anton Tananaev (anton@traccar.org)
+ * Copyright 2024 - 2026 Anton Tananaev (anton@traccar.org)
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -51,7 +51,8 @@ public class PositionLogger {
         for (String attribute : logAttributes) {
             switch (attribute) {
                 case "time":
-                    builder.append(", time: ").append(DateUtil.formatDate(position.getFixTime(), false));
+                    builder.append(", time: ").append(position.getFixTime() != null
+                            ? DateUtil.formatDate(position.getFixTime(), false) : "null");
                     break;
                 case "position":
                     builder.append(", lat: ").append(String.format("%.5f", position.getLatitude()));
