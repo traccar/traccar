@@ -519,6 +519,8 @@ public class SuntechProtocolDecoder extends BaseProtocolDecoder {
 
         if (BitUtil.check(mask, 4) && BitUtil.check(mask, 5)) {
             position.setTime(DateUtil.parse(DATE_FORMAT, values[index++] + values[index++]));
+        } else {
+            getLastLocation(position, null);
         }
 
         CellTower cellTower = new CellTower();
@@ -764,6 +766,8 @@ public class SuntechProtocolDecoder extends BaseProtocolDecoder {
                     .setDate(buf.readUnsignedByte(), buf.readUnsignedByte(), buf.readUnsignedByte())
                     .setTime(buf.readUnsignedByte(), buf.readUnsignedByte(), buf.readUnsignedByte())
                     .getDate());
+        } else {
+            getLastLocation(position, null);
         }
 
         if (BitUtil.check(mask, 6)) {

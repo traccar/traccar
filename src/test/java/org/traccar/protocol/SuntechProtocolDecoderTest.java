@@ -12,6 +12,10 @@ public class SuntechProtocolDecoderTest extends ProtocolTest {
 
         var decoder = inject(new SuntechProtocolDecoder(null));
 
+        verifyDecode(decoder, buffer(
+                "ALT;1605011361;000000;160;1.0.22;0;20261226;14:58:12;01BA2A02;334;20;5B11;46;+00.000000;-000.000000;0.00;0.00;0;0;00000000;00000000;44;;;;00000000"),
+                position(Checks.ATTRIBUTES).outdated(true));
+
         verifyDecode(decoder, binary(
                 "02003210511340877028813f180c170016041051290c0635652d793653000038001a30e601665e560000000100750002712704000103"),
                 position());
