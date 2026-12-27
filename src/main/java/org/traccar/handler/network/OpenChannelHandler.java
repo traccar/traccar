@@ -29,8 +29,13 @@ public class OpenChannelHandler extends ChannelDuplexHandler {
 
     @Override
     public void channelActive(ChannelHandlerContext ctx) throws Exception {
+        var channel = ctx.channel();
+        connector.getChannelGroup().add(channel);
+        if (channel.parent() != null && !channel.parent().isOpen()) {
+            ctx.close();
+            return;
+        }
         super.channelActive(ctx);
-        connector.getChannelGroup().add(ctx.channel());
     }
 
     @Override

@@ -20,6 +20,7 @@ import io.netty.bootstrap.Bootstrap;
 import io.netty.bootstrap.ServerBootstrap;
 import io.netty.channel.Channel;
 import io.netty.channel.group.ChannelGroup;
+import io.netty.channel.group.ChannelMatchers;
 import io.netty.channel.group.DefaultChannelGroup;
 import io.netty.channel.socket.nio.NioDatagramChannel;
 import io.netty.channel.socket.nio.NioServerSocketChannel;
@@ -124,6 +125,9 @@ public abstract class TrackerServer implements TrackerConnector {
 
     @Override
     public void stop() {
+        if (!datagram) {
+            channelGroup.close(ChannelMatchers.isServerChannel()).awaitUninterruptibly();
+        }
         channelGroup.close().awaitUninterruptibly();
     }
 
