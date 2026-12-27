@@ -1,6 +1,6 @@
 /*
+ * Copyright 2017 - 2026 Anton Tananaev (anton@traccar.org)
  * Copyright 2017 Jan-Piet Mens (jpmens@gmail.com)
- * Copyright 2017 - 2024 Anton Tananaev (anton@traccar.org)
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -129,17 +129,13 @@ public class OwnTracksProtocolDecoder extends BaseHttpProtocolDecoder {
             position.set(Position.KEY_HOURS, root.getJsonNumber("hmc").doubleValue() / 3600.0);
         }
 
-        if (root.containsKey("anum")) {
-            int inputCount = root.getInt("anum");
-            for (int i = 0; i < inputCount; i++) {
-                String indexString = String.format("%02d", i);
-                if (root.containsKey("adda-" + indexString)) {
-                    position.set(Position.PREFIX_ADC + (i + 1), root.getString("adda-" + indexString));
-                }
-                if (root.containsKey("temp_c-" + indexString)) {
-                    position.set(Position.PREFIX_TEMP + (i + 1),
-                            root.getJsonNumber("temp_c-" + indexString).doubleValue());
-                }
+        for (String key : root.keySet()) {
+            if (key.startsWith("adda-")) {
+                int index = Integer.parseInt(key.substring(5));
+                position.set(Position.PREFIX_ADC + (index + 1), root.getString(key));
+            } else if (key.startsWith("temp_c-")) {
+                int index = Integer.parseInt(key.substring(7));
+                position.set(Position.PREFIX_TEMP + (index + 1), root.getJsonNumber(key).doubleValue());
             }
         }
 
