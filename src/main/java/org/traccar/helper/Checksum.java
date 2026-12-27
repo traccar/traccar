@@ -241,7 +241,7 @@ public final class Checksum {
             }
         }
         while ((sum >> 16) > 0) {
-            sum = (sum & 0xffff) + sum >> 16;
+            sum = (sum & 0xffff) + (sum >> 16);
         }
         sum = (sum == 0xffff) ? sum & 0xffff : (~sum) & 0xffff;
         return sum;

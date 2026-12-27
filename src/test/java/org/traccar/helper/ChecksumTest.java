@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -50,6 +51,14 @@ public class ChecksumTest {
         assertEquals(0x00, Checksum.modulo256(ByteBuffer.wrap(new byte[] {0x00})));
         assertEquals(0x00, Checksum.modulo256(ByteBuffer.wrap(new byte[] {0x00, 0x00, 0x00})));
         assertEquals(0xca, Checksum.modulo256(ByteBuffer.wrap(new byte[] {0x77, 0x77, 0x77, 0x77, 0x77, 0x77})));
+    }
+
+    @Test
+    public void testIp() {
+        byte[] data = new byte[300];
+        Arrays.fill(data, (byte) 0xff);
+
+        assertEquals(0xd52a, Checksum.ip(ByteBuffer.wrap(data)));
     }
 
     @Test
