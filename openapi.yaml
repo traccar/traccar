@@ -562,9 +562,7 @@ paths:
       summary: Fetch a list of Devices
       description: >-
         Returns the current user's devices, including their names,
-        unique identifiers and connection status. Use _id_ or _uniqueId_ to look
-        up specific devices, or _keyword_ to search by name, unique identifier,
-        phone number, model or contact.
+        unique identifiers and connection status.
       x-mcp: true
       tags:
         - Devices
