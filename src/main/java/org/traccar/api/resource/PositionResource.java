@@ -101,7 +101,7 @@ public class PositionResource extends BaseResource {
                 return PositionUtil.getPositionsStream(
                         storage, deviceId, from, to,
                         limit > 0 ? limit : config.getInteger(Keys.REPORT_MAX_POSITIONS), offset)
-                        .filter(position -> geofence == null || geofence.containsPosition(position));
+                        .filter(position -> geofenceId == 0 || geofence != null && geofence.containsPosition(position));
             } else {
                 return Stream.ofNullable(PositionUtil.getLatestPosition(storage, deviceId));
             }

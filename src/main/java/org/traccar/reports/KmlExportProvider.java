@@ -93,7 +93,7 @@ public class KmlExportProvider {
         writer.writeStartElement("coordinates");
         try (Stream<Position> positions = PositionUtil.getPositionsStream(
                 storage, deviceId, from, to, config.getInteger(Keys.REPORT_MAX_POSITIONS), 0)
-                .filter(position -> geofence == null || geofence.containsPosition(position))) {
+                .filter(position -> geofenceId == 0 || geofence != null && geofence.containsPosition(position))) {
             String separator = "";
             for (var iterator = positions.iterator(); iterator.hasNext();) {
                 Position position = iterator.next();
