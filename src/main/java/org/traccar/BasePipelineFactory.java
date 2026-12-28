@@ -22,14 +22,15 @@ import io.netty.channel.ChannelInboundHandler;
 import io.netty.channel.ChannelInitializer;
 import io.netty.channel.ChannelOutboundHandler;
 import io.netty.channel.ChannelPipeline;
+import io.netty.channel.group.ChannelGroup;
 import io.netty.handler.timeout.IdleStateHandler;
+import io.netty.util.AttributeKey;
 import org.traccar.config.Config;
 import org.traccar.config.Keys;
 import org.traccar.handler.network.AcknowledgementHandler;
 import org.traccar.handler.network.MainEventHandler;
 import org.traccar.handler.network.NetworkForwarderHandler;
 import org.traccar.handler.network.NetworkMessageHandler;
-import org.traccar.handler.network.OpenChannelHandler;
 import org.traccar.handler.network.RemoteAddressHandler;
 import org.traccar.handler.network.StandardLoggingHandler;
 
@@ -39,6 +40,9 @@ import java.util.Map;
 import java.util.Set;
 
 public abstract class BasePipelineFactory extends ChannelInitializer<Channel> {
+
+    static final AttributeKey<ChannelGroup> CHANNEL_GROUP = AttributeKey.valueOf(
+            BasePipelineFactory.class, "channelGroup");
 
     private final Injector injector;
     private final TrackerConnector connector;
@@ -93,6 +97,11 @@ public abstract class BasePipelineFactory extends ChannelInitializer<Channel> {
 
     @Override
     protected void initChannel(Channel channel) {
+        channel.attr(CHANNEL_GROUP).get().add(channel);
+        if (!channel.isOpen()) {
+            return;
+        }
+
         final ChannelPipeline pipeline = channel.pipeline();
 
         addTransportHandlers(pipeline::addLast);
@@ -100,7 +109,6 @@ public abstract class BasePipelineFactory extends ChannelInitializer<Channel> {
         if (timeout > 0 && !connector.isDatagram()) {
             pipeline.addLast(new IdleStateHandler(timeout, 0, 0));
         }
-        pipeline.addLast(new OpenChannelHandler(connector));
         if (config.hasKey(Keys.SERVER_FORWARD)
                 && (forwardProtocols == null || forwardProtocols.contains(protocol))) {
             pipeline.addLast(injectMembers(new NetworkForwarderHandler()));

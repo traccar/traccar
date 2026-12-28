@@ -87,6 +87,7 @@ public abstract class TrackerClient implements TrackerConnector {
         bootstrap = new Bootstrap()
                 .group(eventLoopGroupFactory.getWorkerGroup())
                 .channel(NioSocketChannel.class)
+                .attr(BasePipelineFactory.CHANNEL_GROUP, channelGroup)
                 .handler(pipelineFactory);
     }
 
@@ -94,11 +95,6 @@ public abstract class TrackerClient implements TrackerConnector {
 
     public String[] getDevices() {
         return devices;
-    }
-
-    @Override
-    public ChannelGroup getChannelGroup() {
-        return channelGroup;
     }
 
     @Override

@@ -15,15 +15,11 @@
  */
 package org.traccar;
 
-import io.netty.channel.group.ChannelGroup;
-
 public interface TrackerConnector {
 
     boolean isDatagram();
 
     boolean isSecure();
-
-    ChannelGroup getChannelGroup();
 
     void start(int port) throws Exception;
 

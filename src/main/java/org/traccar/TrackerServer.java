@@ -37,12 +37,11 @@ public abstract class TrackerServer implements TrackerConnector {
     private final boolean datagram;
     private final boolean secure;
 
-    @SuppressWarnings("rawtypes")
-    private final AbstractBootstrap bootstrap;
+    private final AbstractBootstrap<?, ?> bootstrap;
 
     private final String address;
 
-    private final ChannelGroup channelGroup = new DefaultChannelGroup(GlobalEventExecutor.INSTANCE);
+    private ChannelGroup channelGroup = new DefaultChannelGroup(GlobalEventExecutor.INSTANCE, true);
 
     @Override
     public boolean isDatagram() {
@@ -100,12 +99,12 @@ public abstract class TrackerServer implements TrackerConnector {
     }
 
     @Override
-    public ChannelGroup getChannelGroup() {
-        return channelGroup;
-    }
-
-    @Override
     public void start(int port) throws Exception {
+        if (bootstrap instanceof ServerBootstrap serverBootstrap) {
+            serverBootstrap.childAttr(BasePipelineFactory.CHANNEL_GROUP, channelGroup);
+        } else {
+            bootstrap.attr(BasePipelineFactory.CHANNEL_GROUP, channelGroup);
+        }
         if (address == null) {
             bind(new InetSocketAddress(port));
         } else {
@@ -117,14 +116,15 @@ public abstract class TrackerServer implements TrackerConnector {
 
     private void bind(InetSocketAddress endpoint) {
         Channel channel = bootstrap.bind(endpoint).syncUninterruptibly().channel();
-        if (channel != null) {
-            getChannelGroup().add(channel);
+        if (!datagram) {
+            channelGroup.add(channel);
         }
     }
 
     @Override
     public void stop() {
         channelGroup.close().awaitUninterruptibly();
+        channelGroup = new DefaultChannelGroup(GlobalEventExecutor.INSTANCE, true);
     }
 
 }
