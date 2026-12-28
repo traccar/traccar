@@ -12,6 +12,14 @@ public class Jt600ProtocolDecoderTest extends ProtocolTest {
         var decoder = inject(new Jt600ProtocolDecoder(null));
 
         verifyDecode(decoder, binary(
+                "24608111888821001B09060908045322564025113242329F1F98000001003F0000002D00AB"),
+                position().speed(31));
+
+        verifyDecode(decoder, buffer(
+                "(3301210003,U01,040812,185302,T,22.564025,N,113.242329,E,72.99,152,9,32%,00000000000011,10133,5173,22,100,1)"),
+                position().speed(72.99));
+
+        verifyDecode(decoder, binary(
                 "2480006200111911003418042116225922348310113550543F12980000002D060000000020E028109228661F00010000868822040248195F000001CC0156"),
                 position().location("2021-04-18T16:22:59.000Z", true, 22.580517, 113.917572));
 
