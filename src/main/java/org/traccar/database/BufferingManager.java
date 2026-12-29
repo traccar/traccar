@@ -108,8 +108,9 @@ public class BufferingManager {
                 holder.timeout = scheduleTimeout(holder);
                 queue.add(holder);
                 queue.tailSet(holder, false).forEach(h -> {
-                    h.timeout.cancel();
-                    h.timeout = scheduleTimeout(h);
+                    if (h.timeout.cancel()) {
+                        h.timeout = scheduleTimeout(h);
+                    }
                 });
             }
         } else {
