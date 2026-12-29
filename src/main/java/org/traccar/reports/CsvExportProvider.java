@@ -86,7 +86,7 @@ public class CsvExportProvider {
         try (var stream = PositionUtil.getPositionsStream(
                 storage, deviceId, from, to, config.getInteger(Keys.REPORT_MAX_POSITIONS), 0)) {
             positions = stream
-                    .filter(position -> geofence == null || geofence.containsPosition(position))
+                    .filter(position -> geofenceId == 0 || geofence != null && geofence.containsPosition(position))
                     .toList();
         }
 
