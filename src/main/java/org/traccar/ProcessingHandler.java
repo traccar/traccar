@@ -19,6 +19,8 @@ import com.google.inject.Injector;
 import io.netty.channel.ChannelHandler;
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.ChannelInboundHandlerAdapter;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.traccar.config.Config;
 import org.traccar.database.BufferingManager;
 import org.traccar.database.NotificationManager;
@@ -68,11 +70,15 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Queue;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.locks.StampedLock;
 import java.util.stream.Stream;
 
 @Singleton
 @ChannelHandler.Sharable
 public class ProcessingHandler extends ChannelInboundHandlerAdapter implements BufferingManager.Callback {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(ProcessingHandler.class);
 
     private final CacheManager cacheManager;
     private final NotificationManager notificationManager;
@@ -85,6 +91,17 @@ public class ProcessingHandler extends ChannelInboundHandlerAdapter implements B
     private record QueuedPosition(ChannelHandlerContext ctx, Position position) {}
 
     private final Map<Long, Queue<QueuedPosition>> queues = new HashMap<>();
+
+    private final StampedLock pending = new StampedLock();
+
+    void awaitPending(long timeoutMillis) throws InterruptedException {
+        long stamp = pending.tryWriteLock(timeoutMillis, TimeUnit.MILLISECONDS);
+        if (stamp != 0) {
+            pending.unlockWrite(stamp);
+        } else {
+            LOGGER.warn("Shutdown timed out with {} positions still pending", pending.getReadLockCount());
+        }
+    }
 
     private synchronized Queue<QueuedPosition> getQueue(long deviceId) {
         return queues.computeIfAbsent(deviceId, k -> new LinkedList<>());
@@ -146,8 +163,14 @@ public class ProcessingHandler extends ChannelInboundHandlerAdapter implements B
     @Override
     public void channelRead(ChannelHandlerContext ctx, Object msg) throws Exception {
         if (msg instanceof Position position) {
-            cacheManager.addDevice(position.getDeviceId(), null, position);
-            bufferingManager.accept(ctx, position);
+            pending.readLock();
+            try {
+                cacheManager.addDevice(position.getDeviceId(), null, position);
+                bufferingManager.accept(ctx, position);
+            } catch (Exception e) {
+                pending.asReadLock().unlock();
+                throw e;
+            }
         } else {
             super.channelRead(ctx, msg);
         }
@@ -213,6 +236,7 @@ public class ProcessingHandler extends ChannelInboundHandlerAdapter implements B
             queue.poll(); // remove current position
             next = queue.peek();
         }
+        pending.asReadLock().unlock();
         if (next != null) {
             next.ctx().executor().execute(() -> processPositionHandlers(next.ctx(), next.position()));
         }
