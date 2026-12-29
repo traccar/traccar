@@ -130,10 +130,7 @@ public class ServerManager implements LifecycleObject {
                 runningConnectors.remove(connector);
             }
         }
-        int pending = injector.getInstance(ProcessingHandler.class).awaitPending(shutdownTimeout);
-        if (pending > 0) {
-            LOGGER.warn("Shutdown timed out with {} positions still pending", pending);
-        }
+        injector.getInstance(ProcessingHandler.class).awaitPending(shutdownTimeout);
     }
 
 }

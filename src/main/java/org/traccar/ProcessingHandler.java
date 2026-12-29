@@ -19,6 +19,8 @@ import com.google.inject.Injector;
 import io.netty.channel.ChannelHandler;
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.ChannelInboundHandlerAdapter;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.traccar.config.Config;
 import org.traccar.database.BufferingManager;
 import org.traccar.database.NotificationManager;
@@ -76,6 +78,8 @@ import java.util.stream.Stream;
 @ChannelHandler.Sharable
 public class ProcessingHandler extends ChannelInboundHandlerAdapter implements BufferingManager.Callback {
 
+    private static final Logger LOGGER = LoggerFactory.getLogger(ProcessingHandler.class);
+
     private final CacheManager cacheManager;
     private final NotificationManager notificationManager;
     private final PositionLogger positionLogger;
@@ -90,13 +94,13 @@ public class ProcessingHandler extends ChannelInboundHandlerAdapter implements B
 
     private final StampedLock pending = new StampedLock();
 
-    int awaitPending(long timeoutMillis) throws InterruptedException {
+    void awaitPending(long timeoutMillis) throws InterruptedException {
         long stamp = pending.tryWriteLock(timeoutMillis, TimeUnit.MILLISECONDS);
-        if (stamp == 0) {
-            return pending.getReadLockCount();
+        if (stamp != 0) {
+            pending.unlockWrite(stamp);
+        } else {
+            LOGGER.warn("Shutdown timed out with {} positions still pending", pending.getReadLockCount());
         }
-        pending.unlockWrite(stamp);
-        return 0;
     }
 
     private synchronized Queue<QueuedPosition> getQueue(long deviceId) {
