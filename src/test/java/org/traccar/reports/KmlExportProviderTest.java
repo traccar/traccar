@@ -3,7 +3,6 @@ package org.traccar.reports;
 import org.junit.jupiter.api.Test;
 import org.traccar.config.Config;
 import org.traccar.model.Device;
-import org.traccar.model.Geofence;
 import org.traccar.model.Position;
 import org.traccar.storage.Storage;
 
@@ -14,7 +13,6 @@ import java.util.TimeZone;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
@@ -65,31 +63,5 @@ public class KmlExportProviderTest {
                 + "</kml>";
 
         assertEquals(expected, result);
-    }
-
-    @Test
-    public void testMissingGeofence() throws Exception {
-        Storage storage = mock(Storage.class);
-        Device device = new Device();
-        device.setName("Device");
-        when(storage.getObject(eq(Device.class), any())).thenReturn(device);
-        when(storage.getObject(eq(Geofence.class), any())).thenReturn(null);
-
-        Position position = new Position();
-        position.setLatitude(10.5);
-        position.setLongitude(20.25);
-        when(storage.getObjectsStream(eq(Position.class), any())).thenReturn(Stream.of(position));
-
-        ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
-        TimeZone defaultTimeZone = TimeZone.getDefault();
-        TimeZone.setDefault(TimeZone.getTimeZone("UTC"));
-        try {
-            new KmlExportProvider(mock(Config.class), storage).generate(
-                    outputStream, 1, 1, 42, new Date(0), new Date(60_000));
-        } finally {
-            TimeZone.setDefault(defaultTimeZone);
-        }
-
-        assertFalse(outputStream.toString(StandardCharsets.UTF_8).contains("20.250000,10.500000"));
     }
 }

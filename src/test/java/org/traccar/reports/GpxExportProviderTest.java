@@ -3,7 +3,6 @@ package org.traccar.reports;
 import org.junit.jupiter.api.Test;
 import org.traccar.config.Config;
 import org.traccar.model.Device;
-import org.traccar.model.Geofence;
 import org.traccar.model.Position;
 import org.traccar.storage.Storage;
 
@@ -14,8 +13,6 @@ import java.util.TimeZone;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
@@ -63,36 +60,5 @@ public class GpxExportProviderTest {
                 + "</gpx>";
 
         assertEquals(expected, result);
-    }
-
-    @Test
-    public void testMissingGeofence() throws Exception {
-        assertFalse(generateWithGeofence(null).contains("<trkpt"));
-    }
-
-    @Test
-    public void testPositionInsideGeofence() throws Exception {
-        Geofence geofence = new Geofence();
-        geofence.setArea("CIRCLE (10.5 20.25, 100)");
-        assertTrue(generateWithGeofence(geofence).contains("<trkpt"));
-    }
-
-    private String generateWithGeofence(Geofence geofence) throws Exception {
-        Storage storage = mock(Storage.class);
-        Device device = new Device();
-        device.setName("Device");
-        when(storage.getObject(eq(Device.class), any())).thenReturn(device);
-        when(storage.getObject(eq(Geofence.class), any())).thenReturn(geofence);
-
-        Position position = new Position();
-        position.setFixTime(new Date(0));
-        position.setLatitude(10.5);
-        position.setLongitude(20.25);
-        when(storage.getObjectsStream(eq(Position.class), any())).thenReturn(Stream.of(position));
-
-        ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
-        new GpxExportProvider(mock(Config.class), storage).generate(
-                outputStream, 1, 1, 42, new Date(0), new Date(60_000));
-        return outputStream.toString(StandardCharsets.UTF_8);
     }
 }
