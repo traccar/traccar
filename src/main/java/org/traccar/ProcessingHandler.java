@@ -159,9 +159,7 @@ public class ProcessingHandler extends ChannelInboundHandlerAdapter implements B
     @Override
     public void channelRead(ChannelHandlerContext ctx, Object msg) throws Exception {
         if (msg instanceof Position position) {
-            if (pending.tryReadLock() == 0) {
-                pending.readLock();
-            }
+            pending.readLock();
             try {
                 cacheManager.addDevice(position.getDeviceId(), null, position);
                 bufferingManager.accept(ctx, position);
