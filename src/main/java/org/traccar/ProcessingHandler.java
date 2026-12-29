@@ -99,7 +99,7 @@ public class ProcessingHandler extends ChannelInboundHandlerAdapter implements B
         if (stamp != 0) {
             pending.unlockWrite(stamp);
         } else {
-            LOGGER.warn("Shutdown timed out with {} positions still pending", pending.getReadLockCount());
+            LOGGER.warn("Shutdown timed out with {} pending positions", pending.getReadLockCount());
         }
     }
 
