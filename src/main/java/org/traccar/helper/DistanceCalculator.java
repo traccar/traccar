@@ -50,6 +50,9 @@ public final class DistanceCalculator {
         double d0 = distance(pointLat, pointLon, lat1, lon1);
         double d1 = distance(lat1, lon1, lat2, lon2);
         double d2 = distance(lat2, lon2, pointLat, pointLon);
+        if (d1 == 0) {
+            return d0;
+        }
         double d0Squared = d0 * d0;
         double d1Squared = d1 * d1;
         double d2Squared = d2 * d2;
@@ -60,7 +63,8 @@ public final class DistanceCalculator {
             return d0;
         }
         double halfP = (d0 + d1 + d2) * 0.5;
-        double area = Math.sqrt(halfP * (halfP - d0) * (halfP - d1) * (halfP - d2));
+        // rounding can make the product negative when the point is on the line
+        double area = Math.sqrt(Math.max(0, halfP * (halfP - d0) * (halfP - d1) * (halfP - d2)));
         return 2 * area / d1;
     }
 
