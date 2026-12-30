@@ -42,6 +42,11 @@ public class VideoStreamManager {
         stream.addFrame(nalData, timestamp, isKeyFrame, payloadType);
     }
 
+    long getLastFrameTime(long deviceId, int channel) {
+        DeviceStream stream = streams.get(deviceId + "_" + channel);
+        return stream != null ? stream.lastFrameTime : 0;
+    }
+
     public String getPlaylist(long deviceId, int channel) {
         DeviceStream stream = streams.get(deviceId + "_" + channel);
         return stream != null ? stream.getPlaylist() : DeviceStream.EMPTY_PLAYLIST;
@@ -70,6 +75,7 @@ public class VideoStreamManager {
         private long firstTimestamp;
         private long segmentTimestamp;
         private boolean released;
+        private volatile long lastFrameTime;
 
         synchronized void addFrame(ByteBuf nalData, long timestamp, boolean isKeyFrame, int payloadType) {
             if (released || (currentSegment == null && !isKeyFrame)) {
@@ -89,6 +95,7 @@ public class VideoStreamManager {
 
             try {
                 writer.write(currentSegment, nalData, timestamp - firstTimestamp, isKeyFrame, payloadType);
+                lastFrameTime = System.currentTimeMillis();
             } catch (IndexOutOfBoundsException e) {
                 release();
                 throw new TooLongFrameException(e);
