@@ -3,6 +3,7 @@ package org.traccar.geocoder;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
+import jakarta.json.Json;
 import jakarta.ws.rs.client.Client;
 import jakarta.ws.rs.client.ClientBuilder;
 import java.util.Locale;
@@ -120,6 +121,19 @@ public class GeocoderTest {
         Geocoder geocoder = new GeoapifyGeocoder(client, "", null, 0, new AddressFormat());
         String address = geocoder.getAddress(40.733, -73.989, null);
         assertEquals("114 East 13th Street, New York, New York, US", address);
+    }
+
+    @Test
+    public void testGeoapifyFormattedAddress() {
+        var geocoder = new GeoapifyGeocoder(client, "", null, 0, new AddressFormat());
+        var result = Json.createObjectBuilder()
+                .add("formatted", "24 Clark Street, Boston, MA 02109, United States of America");
+        var json = Json.createObjectBuilder()
+                .add("results", Json.createArrayBuilder().add(result))
+                .build();
+        assertEquals(
+                "24 Clark Street, Boston, MA 02109, United States of America",
+                geocoder.parseAddress(json).getFormattedAddress());
     }
 
     @Disabled
