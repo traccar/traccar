@@ -16,6 +16,7 @@
 package org.traccar.protocol;
 
 import io.netty.handler.codec.string.StringEncoder;
+import org.traccar.BaseFrameDecoder;
 import org.traccar.BaseProtocol;
 import org.traccar.PipelineBuilder;
 import org.traccar.TrackerServer;
@@ -26,6 +27,13 @@ import org.traccar.model.Command;
 import jakarta.inject.Inject;
 
 public class H02Protocol extends BaseProtocol {
+
+    static BaseFrameDecoder createFrameDecoder(int messageLength, boolean extended) {
+        if (messageLength == 0 && extended) {
+            return new H02ExtendedFrameDecoder();
+        }
+        return new H02FrameDecoder(messageLength);
+    }
 
     @Inject
     public H02Protocol(Config config) {
@@ -40,7 +48,8 @@ public class H02Protocol extends BaseProtocol {
             @Override
             protected void addProtocolHandlers(PipelineBuilder pipeline, Config config) {
                 int messageLength = config.getInteger(Keys.PROTOCOL_MESSAGE_LENGTH.withPrefix(getName()));
-                pipeline.addLast(new H02FrameDecoder(messageLength));
+                pipeline.addLast(createFrameDecoder(
+                        messageLength, config.getBoolean(Keys.PROTOCOL_EXTENDED.withPrefix(getName()))));
                 pipeline.addLast(new StringEncoder());
                 pipeline.addLast(new H02ProtocolEncoder(H02Protocol.this));
                 pipeline.addLast(new H02ProtocolDecoder(H02Protocol.this));

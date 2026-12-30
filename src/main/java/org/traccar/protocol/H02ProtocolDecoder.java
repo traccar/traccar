@@ -234,6 +234,11 @@ public class H02ProtocolDecoder extends BaseProtocolDecoder {
             .text("#")
             .compile();
 
+    static boolean matchesV1(String sentence, String id) {
+        var matcher = PATTERN.matcher(sentence);
+        return matcher.matches() && id.equals(matcher.group(1)) && "V1".equals(matcher.group(3));
+    }
+
     private static final Pattern PATTERN_NBR = new PatternBuilder()
             .text("*")
             .expression("..,")                   // manufacturer
