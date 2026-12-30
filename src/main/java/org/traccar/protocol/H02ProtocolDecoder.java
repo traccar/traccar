@@ -114,7 +114,9 @@ public class H02ProtocolDecoder extends BaseProtocolDecoder {
 
         Position position = new Position(getProtocolName());
 
-        boolean longId = buf.readableBytes() == 42;
+        int start = buf.readerIndex();
+        int length = buf.readableBytes();
+        boolean longId = length == 42;
 
         buf.readByte(); // marker
 
@@ -160,6 +162,10 @@ public class H02ProtocolDecoder extends BaseProtocolDecoder {
         position.setCourse((buf.readUnsignedByte() & 0x0f) * 100.0 + BcdUtil.readInteger(buf, 2));
 
         processStatus(position, buf.readUnsignedInt());
+
+        if (length == 75) {
+            position.set(Position.KEY_POWER, buf.getUnsignedShort(start + 72) / 100.0);
+        }
 
         if (AttributeUtil.lookup(
                 getCacheManager(), Keys.PROTOCOL_ACK.withPrefix(getProtocolName()), deviceSession.getDeviceId())) {

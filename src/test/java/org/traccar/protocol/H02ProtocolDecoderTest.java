@@ -7,6 +7,48 @@ import org.traccar.model.Position;
 public class H02ProtocolDecoderTest extends ProtocolTest {
 
     @Test
+    public void testDecodeExtendedPower() throws Exception {
+        var decoder = inject(new H02ProtocolDecoder(null));
+
+        // Synthetic short-ID binary layout; no private tracker data.
+        String header = "2412345678901200012812205200000006013000000e000000ffffffff";
+        String extension = header + "00".repeat(43);
+
+        verifyDecode(decoder, binary(extension + "04e9fe"),
+                position().attribute(Position.KEY_POWER, 12.57));
+        verifyDecode(decoder, binary(extension + "05a6ff"),
+                position().attribute(Position.KEY_POWER, 14.46));
+        verifyDecode(decoder, binary(extension + "000000"),
+                position().attribute(Position.KEY_POWER, 0.0));
+
+        for (int length : new int[] {32, 45, 73, 74, 76}) {
+            verifyDecode(decoder, binary(header + "00".repeat(length - 29)),
+                    position().attribute(Position.KEY_POWER, null));
+        }
+    }
+
+    @Test
+    public void testDecodeExtendedBatteryLevel() throws Exception {
+        var decoder = inject(new H02ProtocolDecoder(null));
+
+        // Synthetic short-ID binary layout; no private tracker data.
+        String header = "2412345678901200012812205200000006013000000e000000ffffffff";
+        String extension = header + "00".repeat(43);
+
+        verifyDecode(decoder, binary(extension + "04e9fe"),
+                position().attribute(Position.KEY_BATTERY_LEVEL, 100));
+        verifyDecode(decoder, binary(extension + "05a6ff"),
+                position().attribute(Position.KEY_BATTERY_LEVEL, 100));
+        verifyDecode(decoder, binary(extension + "000000"),
+                position().attribute(Position.KEY_BATTERY_LEVEL, 100));
+
+        for (int length : new int[] {32, 45, 73, 74, 76}) {
+            verifyDecode(decoder, binary(header + "00".repeat(length - 29)),
+                    position().attribute(Position.KEY_BATTERY_LEVEL, 100));
+        }
+    }
+
+    @Test
     public void testDecode() throws Exception {
 
         var decoder = inject(new H02ProtocolDecoder(null));
