@@ -118,7 +118,7 @@ public class TranSyncProtocolDecoder extends BaseProtocolDecoder {
         cellTower.setSignalStrength(rssi);
         position.setNetwork(new Network(cellTower));
 
-        position.set(Position.KEY_BATTERY, (double) (buf.readUnsignedByte() / 10));
+        position.set(Position.KEY_BATTERY, buf.readUnsignedByte() / 10.0);
         position.set(Position.KEY_SATELLITES, buf.readUnsignedByte());
         position.set(Position.KEY_HDOP, buf.readUnsignedByte());
         position.set(Position.PREFIX_ADC + 1, (short) buf.readUnsignedShort());
