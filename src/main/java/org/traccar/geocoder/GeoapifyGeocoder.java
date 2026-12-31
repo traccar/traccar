@@ -45,8 +45,8 @@ public class GeoapifyGeocoder extends JsonGeocoder {
 
             Address address = new Address();
 
-            if (json.containsKey("formatted")) {
-                address.setFormattedAddress(json.getString("formatted"));
+            if (result.containsKey("formatted")) {
+                address.setFormattedAddress(result.getString("formatted"));
             }
 
             if (result.containsKey("housenumber")) {
