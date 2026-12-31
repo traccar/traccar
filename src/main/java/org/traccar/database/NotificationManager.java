@@ -185,7 +185,7 @@ public class NotificationManager {
                     return null;
                 });
             } catch (Exception e) {
-                throw new RuntimeException(e);
+                LOGGER.warn("Event processing failed", e);
             }
         }
     }
