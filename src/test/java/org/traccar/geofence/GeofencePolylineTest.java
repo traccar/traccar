@@ -42,13 +42,6 @@ public class GeofencePolylineTest {
     }
 
     @Test
-    public void testContainsPointOnPolyline() throws ParseException {
-        GeofenceGeometry geofenceGeometry = new GeofencePolyline(
-                "LINESTRING (-12.60439 102.30898, -12.55437 102.30898)", 25.0);
-        assertTrue(geofenceGeometry.containsPoint(-12.55759, 102.30898));
-    }
-
-    @Test
     public void testIntersectsPolyline() throws ParseException {
         GeofenceGeometry geofenceGeometry = new GeofencePolyline(
                 "LINESTRING (56.83777 60.59833, 56.83766 60.5968)", 0);

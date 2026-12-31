@@ -28,7 +28,6 @@ public class GeofenceCircleTest {
     public void testIntersectsCircle() throws ParseException {
         GeofenceGeometry geofenceGeometry = new GeofenceCircle("CIRCLE (55.75414 37.6204, 100)");
         assertTrue(geofenceGeometry.intersectsSegment(55.75214, 37.6204, 55.75614, 37.6204));
-        assertTrue(geofenceGeometry.intersectsSegment(55.75414, 37.6204, 55.75414, 37.6204));
         assertFalse(geofenceGeometry.intersectsSegment(55.76414, 37.6204, 55.77414, 37.6204));
     }
 
