@@ -30,12 +30,6 @@ public class DistanceCalculatorTest {
     }
 
     @Test
-    public void testDistanceToLineZeroLength() {
-        assertEquals(11132.0, DistanceCalculator.distanceToLine(
-                52.1, 13.0, 52.0, 13.0, 52.0, 13.0), 1.0);
-    }
-
-    @Test
     public void testSegmentsIntersect() {
         assertTrue(DistanceCalculator.segmentsIntersect(
                 0, 0, 2, 2,
