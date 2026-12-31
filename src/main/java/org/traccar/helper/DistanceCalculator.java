@@ -50,9 +50,6 @@ public final class DistanceCalculator {
         double d0 = distance(pointLat, pointLon, lat1, lon1);
         double d1 = distance(lat1, lon1, lat2, lon2);
         double d2 = distance(lat2, lon2, pointLat, pointLon);
-        if (d1 == 0) {
-            return d0;
-        }
         double d0Squared = d0 * d0;
         double d1Squared = d1 * d1;
         double d2Squared = d2 * d2;
