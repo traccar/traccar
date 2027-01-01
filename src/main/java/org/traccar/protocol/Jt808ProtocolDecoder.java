@@ -1671,7 +1671,22 @@ public class Jt808ProtocolDecoder extends BaseProtocolDecoder {
 
         int type = buf.readUnsignedByte();
 
-        if (type == 0x01 || type == 0x04 || type == 0x83) {
+        if (type == 0x00) {
+
+            int length = buf.readableBytes() - 2;
+            if (length >= 4
+                    && buf.getCharSequence(buf.readerIndex(), 4, StandardCharsets.US_ASCII).toString().startsWith("SMS,")
+                    && BufferUtil.isPrintable(buf, length)) {
+                Position position = new Position(getProtocolName());
+                position.setDeviceId(deviceSession.getDeviceId());
+
+                getLastLocation(position, null);
+                position.set(Position.KEY_RESULT, buf.readCharSequence(length, StandardCharsets.US_ASCII).toString());
+
+                return position;
+            }
+
+        } else if (type == 0x01 || type == 0x04 || type == 0x83) {
 
             int length = buf.readableBytes() - 2;
             if (BufferUtil.isPrintable(buf, length)) {
