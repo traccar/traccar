@@ -114,7 +114,9 @@ public class H02ProtocolDecoder extends BaseProtocolDecoder {
 
         Position position = new Position(getProtocolName());
 
-        boolean longId = buf.readableBytes() == 42;
+        int start = buf.readerIndex();
+        int length = buf.readableBytes();
+        boolean longId = length == 42;
 
         buf.readByte(); // marker
 
@@ -160,6 +162,10 @@ public class H02ProtocolDecoder extends BaseProtocolDecoder {
         position.setCourse((buf.readUnsignedByte() & 0x0f) * 100.0 + BcdUtil.readInteger(buf, 2));
 
         processStatus(position, buf.readUnsignedInt());
+
+        if (length == 75) {
+            position.set(Position.KEY_POWER, buf.getUnsignedShort(start + 72) / 100.0);
+        }
 
         if (AttributeUtil.lookup(
                 getCacheManager(), Keys.PROTOCOL_ACK.withPrefix(getProtocolName()), deviceSession.getDeviceId())) {
@@ -227,6 +233,11 @@ public class H02ProtocolDecoder extends BaseProtocolDecoder {
             .groupEnd()
             .text("#")
             .compile();
+
+    static boolean matchesV1(String sentence, String id) {
+        var matcher = PATTERN.matcher(sentence);
+        return matcher.matches() && id.equals(matcher.group(1)) && "V1".equals(matcher.group(3));
+    }
 
     private static final Pattern PATTERN_NBR = new PatternBuilder()
             .text("*")
