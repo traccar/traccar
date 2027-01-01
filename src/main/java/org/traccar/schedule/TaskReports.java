@@ -1,5 +1,5 @@
 /*
- * Copyright 2023 - 2025 Anton Tananaev (anton@traccar.org)
+ * Copyright 2023 - 2026 Anton Tananaev (anton@traccar.org)
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -77,19 +77,23 @@ public class TaskReports extends SingleScheduleTask {
 
         try {
             for (Report report : storage.getObjects(Report.class, new Request(new Columns.All()))) {
-                Calendar calendar = storage.getObject(Calendar.class, new Request(
-                        new Columns.All(), new Condition.Equals("id", report.getCalendarId())));
+                try {
+                    Calendar calendar = storage.getObject(Calendar.class, new Request(
+                            new Columns.All(), new Condition.Equals("id", report.getCalendarId())));
 
-                var lastEvents = calendar.findPeriods(lastCheck);
-                var currentEvents = calendar.findPeriods(currentCheck);
+                    var lastEvents = calendar.findPeriods(lastCheck);
+                    var currentEvents = calendar.findPeriods(currentCheck);
 
-                Set<Period<Instant>> finishedEvents = new HashSet<>(lastEvents);
-                finishedEvents.removeAll(currentEvents);
-                for (Period<Instant> period : finishedEvents) {
-                    RequestScoper scope = ServletScopes.scopeRequest(Map.of());
-                    try (RequestScoper.CloseableScope ignored = scope.open()) {
-                        executeReport(report, Date.from(period.getStart()), Date.from(period.getEnd()));
+                    Set<Period<Instant>> finishedEvents = new HashSet<>(lastEvents);
+                    finishedEvents.removeAll(currentEvents);
+                    for (Period<Instant> period : finishedEvents) {
+                        RequestScoper scope = ServletScopes.scopeRequest(Map.of());
+                        try (RequestScoper.CloseableScope ignored = scope.open()) {
+                            executeReport(report, Date.from(period.getStart()), Date.from(period.getEnd()));
+                        }
                     }
+                } catch (Exception e) {
+                    LOGGER.warn("Failed to check scheduled report {}", report.getId(), e);
                 }
             }
         } catch (Exception e) {
