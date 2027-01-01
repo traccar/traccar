@@ -29,6 +29,7 @@ import org.traccar.model.Device;
 import org.traccar.model.Event;
 import org.traccar.model.Geofence;
 import org.traccar.model.Maintenance;
+import org.traccar.model.Notification;
 import org.traccar.model.Position;
 import org.traccar.notification.NotificatorManager;
 import org.traccar.session.cache.CacheManager;
@@ -96,31 +97,7 @@ public class NotificationManager {
         }
 
         var notifications = cacheManager.getDeviceNotifications(event.getDeviceId()).stream()
-                .filter(notification -> notification.getType().equals(event.getType()))
-                .filter(notification -> {
-                    if (event.getType().equals(Event.TYPE_ALARM)) {
-                        String alarmsAttribute = notification.getString("alarms");
-                        if (alarmsAttribute != null) {
-                            return Arrays.asList(alarmsAttribute.split(","))
-                                    .contains(event.getString(Position.KEY_ALARM));
-                        }
-                        return false;
-                    }
-                    return true;
-                })
-                .filter(notification -> {
-                    String geofenceIdsString = notification.getString("geofenceIds");
-                    if (geofenceIdsString != null) {
-                        return Arrays.stream(geofenceIdsString.split(",")).map(Long::parseLong)
-                                .anyMatch(geofenceId -> geofenceId == event.getGeofenceId());
-                    }
-                    return true;
-                })
-                .filter(notification -> {
-                    long calendarId = notification.getCalendarId();
-                    Calendar calendar = calendarId != 0 ? cacheManager.getObject(Calendar.class, calendarId) : null;
-                    return calendar == null || calendar.checkMoment(event.getEventTime());
-                })
+                .filter(notification -> matchesEvent(notification, event))
                 .toList();
 
         Device device = cacheManager.getObject(Device.class, event.getDeviceId());
@@ -153,6 +130,34 @@ public class NotificationManager {
                     }
                 });
             });
+        }
+    }
+
+    private boolean matchesEvent(Notification notification, Event event) {
+        try {
+            if (!event.getType().equals(notification.getType())) {
+                return false;
+            }
+
+            if (event.getType().equals(Event.TYPE_ALARM)) {
+                String alarms = notification.getString("alarms");
+                if (alarms == null || !Arrays.asList(alarms.split(",")).contains(event.getString(Position.KEY_ALARM))) {
+                    return false;
+                }
+            }
+
+            String geofenceIds = notification.getString("geofenceIds");
+            if (geofenceIds != null && Arrays.stream(geofenceIds.split(",")).mapToLong(Long::parseLong)
+                    .noneMatch(geofenceId -> geofenceId == event.getGeofenceId())) {
+                return false;
+            }
+
+            long calendarId = notification.getCalendarId();
+            Calendar calendar = calendarId != 0 ? cacheManager.getObject(Calendar.class, calendarId) : null;
+            return calendar == null || calendar.checkMoment(event.getEventTime());
+        } catch (RuntimeException e) {
+            LOGGER.warn("Failed to evaluate notification {}", notification.getId(), e);
+            return false;
         }
     }
 
