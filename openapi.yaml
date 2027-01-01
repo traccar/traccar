@@ -560,7 +560,9 @@ paths:
     get:
       operationId: getDevices
       summary: Fetch a list of Devices
-      description: Without any params, returns a list of the user's devices
+      description: >-
+        Returns the current user's devices, including their names,
+        unique identifiers and connection status.
       x-mcp: true
       tags:
         - Devices
@@ -970,7 +972,10 @@ paths:
     get:
       operationId: getGroups
       summary: Fetch a list of Groups
-      description: Without any params, returns a list of the Groups the user belongs to
+      description: >-
+        Returns the device groups the current user can access. Each group's
+        _groupId_ identifies its parent group, if any. Use _keyword_ to search
+        by group name.
       x-mcp: true
       tags:
         - Groups
@@ -2321,7 +2326,10 @@ paths:
     get:
       operationId: getPoints
       summary: Fetch a list of points of interest
-      description: Without params, it returns a list of points of interest the user has access to
+      description: >-
+        Returns the points of interest the current user can access, including
+        each point's name, latitude and longitude. Use _keyword_ to search by
+        name.
       x-mcp: true
       tags:
         - Points
@@ -2481,7 +2489,10 @@ paths:
     get:
       operationId: getGeofences
       summary: Fetch a list of Geofences
-      description: Without params, it returns a list of Geofences the user has access to
+      description: >-
+        Returns the geofences the current user can access, including each
+        geofence's name and boundary. Use _deviceId_ or _groupId_ to filter by
+        direct assignment to a device or group.
       x-mcp: true
       tags:
         - Geofences
