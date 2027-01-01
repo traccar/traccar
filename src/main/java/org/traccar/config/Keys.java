@@ -355,6 +355,15 @@ public final class Keys {
             3000L);
 
     /**
+     * Reject incoming positions when the device processing queue reaches this size. Positions still in the
+     * ordering buffer are excluded. Set to 0 to disable the limit.
+     */
+    public static final ConfigKey<Integer> SERVER_QUEUE_LIMIT = new IntegerConfigKey(
+            "server.queueLimit",
+            List.of(KeyType.CONFIG),
+            1000);
+
+    /**
      * Server wide connection timeout value in seconds. See protocol timeout for more information.
      */
     public static final ConfigKey<Integer> SERVER_TIMEOUT = new IntegerConfigKey(

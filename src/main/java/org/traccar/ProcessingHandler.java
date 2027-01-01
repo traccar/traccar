@@ -22,6 +22,7 @@ import io.netty.channel.ChannelInboundHandlerAdapter;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.traccar.config.Config;
+import org.traccar.config.Keys;
 import org.traccar.database.BufferingManager;
 import org.traccar.database.NotificationManager;
 import org.traccar.handler.BasePositionHandler;
@@ -80,6 +81,7 @@ public class ProcessingHandler extends ChannelInboundHandlerAdapter implements B
 
     private static final Logger LOGGER = LoggerFactory.getLogger(ProcessingHandler.class);
 
+    private final int queueLimit;
     private final CacheManager cacheManager;
     private final NotificationManager notificationManager;
     private final PositionLogger positionLogger;
@@ -111,6 +113,7 @@ public class ProcessingHandler extends ChannelInboundHandlerAdapter implements B
     public ProcessingHandler(
             Injector injector, Config config,
             CacheManager cacheManager, NotificationManager notificationManager, PositionLogger positionLogger) {
+        queueLimit = config.getInteger(Keys.SERVER_QUEUE_LIMIT);
         this.cacheManager = cacheManager;
         this.notificationManager = notificationManager;
         this.positionLogger = positionLogger;
@@ -163,6 +166,12 @@ public class ProcessingHandler extends ChannelInboundHandlerAdapter implements B
     @Override
     public void channelRead(ChannelHandlerContext ctx, Object msg) throws Exception {
         if (msg instanceof Position position) {
+            var queue = getQueue(position.getDeviceId());
+            synchronized (queue) {
+                if (queueLimit > 0 && queue.size() >= queueLimit) {
+                    throw new IllegalStateException("Position queue full for device " + position.getDeviceId());
+                }
+            }
             pending.readLock();
             try {
                 cacheManager.addDevice(position.getDeviceId(), null, position);
