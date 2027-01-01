@@ -95,7 +95,7 @@ public class Jt600ProtocolDecoder extends BaseProtocolDecoder {
         return buf.getUnsignedByte(buf.readerIndex() + 8) == 0;
     }
 
-    static void decodeBinaryLocation(ByteBuf buf, Position position, int protocolVersion) {
+    static void decodeBinaryLocation(ByteBuf buf, Position position) {
 
         DateBuilder dateBuilder = new DateBuilder()
                 .setDay(BcdUtil.readInteger(buf, 2))
@@ -114,7 +114,7 @@ public class Jt600ProtocolDecoder extends BaseProtocolDecoder {
         position.setLatitude(BitUtil.check(flags, 1) ? latitude : -latitude);
         position.setLongitude(BitUtil.check(flags, 2) ? longitude : -longitude);
 
-        position.setSpeed(protocolVersion == 0x19 ? buf.readUnsignedByte() : BcdUtil.readInteger(buf, 2));
+        position.setSpeed(buf.readUnsignedByte());
         position.setCourse(buf.readUnsignedByte() * 2.0);
     }
 
@@ -147,7 +147,7 @@ public class Jt600ProtocolDecoder extends BaseProtocolDecoder {
             Position position = new Position(getProtocolName());
             position.setDeviceId(deviceSession.getDeviceId());
 
-            decodeBinaryLocation(buf, position, protocolVersion);
+            decodeBinaryLocation(buf, position);
 
             if (longFormat) {
 
@@ -388,7 +388,7 @@ public class Jt600ProtocolDecoder extends BaseProtocolDecoder {
         position.setLatitude(parser.nextCoordinate(Parser.CoordinateFormat.DEG_HEM));
         position.setLongitude(parser.nextCoordinate(Parser.CoordinateFormat.DEG_HEM));
 
-        position.setSpeed(UnitsConverter.knotsFromMph(parser.nextDouble(0)));
+        position.setSpeed(parser.nextDouble(0));
         position.setCourse(parser.nextDouble(0));
 
         position.set(Position.KEY_SATELLITES, parser.nextInt(0));
@@ -512,7 +512,7 @@ public class Jt600ProtocolDecoder extends BaseProtocolDecoder {
         }
         buf.readerIndex(startIndex + 1);
 
-        decodeBinaryLocation(buf, position, 0);
+        decodeBinaryLocation(buf, position);
 
         buf.skipBytes(6); // sensor time
         buf.skipBytes(5); // sensor id
