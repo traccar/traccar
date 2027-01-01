@@ -642,7 +642,8 @@ public class Gt06ProtocolDecoder extends BaseProtocolDecoder {
 
             return null;
 
-        } else if ((type == MSG_WIFI && variant != Variant.RFID) || type == MSG_WIFI_2 || type == MSG_WIFI_4) {
+        } else if ((type == MSG_WIFI && variant != Variant.RFID && variant != Variant.LW4G)
+                || type == MSG_WIFI_2 || type == MSG_WIFI_4) {
 
             ByteBuf time = buf.readSlice(6);
             DateBuilder dateBuilder = new DateBuilder()
@@ -1136,9 +1137,15 @@ public class Gt06ProtocolDecoder extends BaseProtocolDecoder {
                 }
             }
 
-            if (type == MSG_GPS_LBS_RFID) {
+            if (type == MSG_GPS_LBS_RFID && variant == Variant.RFID) {
                 position.set(Position.KEY_DRIVER_UNIQUE_ID, ByteBufUtil.hexDump(buf.readSlice(8)));
                 buf.readUnsignedByte(); // validity
+            }
+
+            if (type == MSG_GPS_LBS_RFID && variant == Variant.LW4G) {
+                int status = buf.readUnsignedByte(); // terminal information
+                position.set(Position.KEY_STATUS, status);
+                position.set(Position.KEY_IGNITION, BitUtil.check(status, 1));
             }
 
             if (modelNT && (type == MSG_GPS_LBS_2 || type == MSG_GPS_LBS_DRIVER)) {
@@ -1713,6 +1720,8 @@ public class Gt06ProtocolDecoder extends BaseProtocolDecoder {
             variant = Variant.SEEWORLD;
         } else if (header == 0x7878 && type == MSG_GPS_LBS_RFID && length == 0x28) {
             variant = Variant.RFID;
+        } else if (header == 0x7878 && type == MSG_GPS_LBS_RFID && length == 0x2E) {
+            variant = Variant.LW4G;
         } else if (header == 0x7878 && type == MSG_GPS_LBS_STATUS_5 && length == 0x40) {
             variant = Variant.LW4G;
         } else if (header == 0x7878 && type == MSG_LOCATION_RFID && length == 0x35) {
