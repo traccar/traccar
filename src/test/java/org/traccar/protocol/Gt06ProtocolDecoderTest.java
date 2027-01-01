@@ -31,6 +31,10 @@ public class Gt06ProtocolDecoderTest extends ProtocolTest {
                 position(Checks.NONE));
 
         verifyDecode(decoder, binary(
+                "78782e171b0101133104c901206420022c2ed024105a02d40a1234001abc460102030405060708090a0b0c0d0e0002a7dd0d0a"),
+                position(Checks.ATTRIBUTES).attribute(Position.KEY_IGNITION, true));
+
+        verifyDecode(decoder, binary(
                 "787825181a0b07032616026c0200167b1d0f2b3c092b3905524c03000000000000000000018f02350d0a"),
                 position(Checks.NONE).network(network()
                         .cell(cell().mcc(620).mnc(2).lac(22).cid(31517))
