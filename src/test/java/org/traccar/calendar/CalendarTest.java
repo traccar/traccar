@@ -207,7 +207,7 @@ public class CalendarTest {
                 UID:rrule1@example.com
                 DTSTART:20250809T100000Z
                 DTEND:20250809T110000Z
-                RRULE:FREQ=WEEKLY;COUNT=4
+                RRULE:FREQ=WEEKLY
                 SUMMARY:Weekly Recurring UTC Event
                 END:VEVENT
                 END:VCALENDAR""";
@@ -229,7 +229,7 @@ public class CalendarTest {
                 UID:monthly-tzid@example.com
                 DTSTART;TZID=Asia/Dubai:20250809T093000
                 DTEND;TZID=Asia/Dubai:20250809T103000
-                RRULE:FREQ=MONTHLY;COUNT=6
+                RRULE:FREQ=MONTHLY
                 SUMMARY:Monthly Meeting in Rome Time
                 END:VEVENT
                 END:VCALENDAR""";

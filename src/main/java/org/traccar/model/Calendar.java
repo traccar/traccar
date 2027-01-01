@@ -62,7 +62,13 @@ public class Calendar extends ExtendedModel {
 
     public void setData(byte[] data) throws IOException, ParserException {
         CalendarBuilder builder = new CalendarBuilder();
-        calendar = builder.build(new ByteArrayInputStream(data));
+        var parsed = builder.build(new ByteArrayInputStream(data));
+        if (parsed.<VEvent>getComponents(Component.VEVENT).stream()
+                .flatMap(event -> event.getProperties("RRULE", "EXRULE").stream())
+                .anyMatch(rule -> rule.getValue().contains(";COUNT="))) {
+            throw new IllegalArgumentException("Calendar COUNT is not supported");
+        }
+        calendar = parsed;
         this.data = data;
     }
 
