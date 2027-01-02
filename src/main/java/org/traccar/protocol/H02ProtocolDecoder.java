@@ -206,7 +206,7 @@ public class H02ProtocolDecoder extends BaseProtocolDecoder {
             .groupBegin()
             .text(",,")
             .expression("[^,]*,")                // phone or ip
-            .number("(d+)")                      // iccid
+            .number("(d++)")                     // iccid
             .expression("[^,]*")                 // padding
             .groupEnd("?")
             .groupBegin()
