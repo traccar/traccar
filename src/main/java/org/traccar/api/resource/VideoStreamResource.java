@@ -19,10 +19,12 @@ import io.netty.buffer.ByteBuf;
 import org.glassfish.jersey.server.CloseableService;
 import org.traccar.api.BaseResource;
 import org.traccar.media.VideoStreamManager;
+import org.traccar.media.VideoStreamSessions;
 import org.traccar.model.Device;
 import org.traccar.storage.StorageException;
 
 import jakarta.inject.Inject;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
@@ -36,6 +38,12 @@ public class VideoStreamResource extends BaseResource {
     @Inject
     private VideoStreamManager streamManager;
 
+    @Inject
+    private VideoStreamSessions videoStreamSessions;
+
+    @Context
+    private HttpServletRequest request;
+
     @Context
     private CloseableService closeableService;
 
@@ -46,6 +54,10 @@ public class VideoStreamResource extends BaseResource {
             @PathParam("channel") int channel) throws StorageException {
 
         permissionsService.checkPermission(Device.class, getUserId(), deviceId);
+        var session = request.getSession(false);
+        if (session != null) {
+            videoStreamSessions.refresh(deviceId, channel, session.getId());
+        }
         return Response.ok(streamManager.getPlaylist(deviceId, channel), "application/vnd.apple.mpegurl").build();
     }
 

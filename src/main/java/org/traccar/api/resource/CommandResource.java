@@ -28,6 +28,7 @@ import org.traccar.database.CommandsManager;
 import org.traccar.helper.LogAction;
 import org.traccar.helper.model.DeviceUtil;
 import org.traccar.helper.model.PositionUtil;
+import org.traccar.media.VideoStreamSessions;
 import org.traccar.model.Command;
 import org.traccar.model.Device;
 import org.traccar.model.Group;
@@ -68,6 +69,9 @@ public class CommandResource extends ExtendedObjectResource<Command> {
 
     @Inject
     private CommandsManager commandsManager;
+
+    @Inject
+    private VideoStreamSessions videoStreamSessions;
 
     @Inject
     private ServerManager serverManager;
@@ -149,9 +153,16 @@ public class CommandResource extends ExtendedObjectResource<Command> {
             }
         } else {
             permissionsService.checkPermission(Device.class, getUserId(), entity.getDeviceId());
-            QueuedCommand queuedCommand = commandsManager.sendCommand(entity);
-            if (queuedCommand != null) {
-                return Response.accepted(queuedCommand).build();
+            var session = request.getSession(false);
+            if (session != null && entity.getId() == 0 && !entity.getTextChannel()
+                    && (Command.TYPE_VIDEO_START.equals(entity.getType())
+                    || Command.TYPE_VIDEO_STOP.equals(entity.getType()))) {
+                videoStreamSessions.send(entity, session.getId());
+            } else {
+                QueuedCommand queuedCommand = commandsManager.sendCommand(entity);
+                if (queuedCommand != null) {
+                    return Response.accepted(queuedCommand).build();
+                }
             }
         }
 
