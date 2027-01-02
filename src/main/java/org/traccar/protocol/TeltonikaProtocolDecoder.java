@@ -275,8 +275,11 @@ public class TeltonikaProtocolDecoder extends BaseProtocolDecoder {
         register(247, fmbXXX, (p, b) -> p.addAlarm(b.readUnsignedByte() > 0 ? Position.ALARM_ACCIDENT : null));
         register(249, fmbXXX.or(ftXXX), (p, b) -> p.addAlarm(b.readUnsignedByte() > 0 ? Position.ALARM_JAMMING : null));
         register(251, fmbXXX.or(ftXXX), (p, b) -> p.addAlarm(b.readUnsignedByte() > 0 ? Position.ALARM_IDLE : null));
-        register(252, fmbXXX.or(ftXXX), (p, b) ->
-                p.addAlarm(b.readUnsignedByte() > 0 ? Position.ALARM_POWER_CUT : null));
+        register(252, fmbXXX.or(ftXXX), (p, b) -> {
+            int value = b.readUnsignedByte();
+            p.set(Position.PREFIX_IO + 252, value);
+            p.addAlarm(value > 0 ? Position.ALARM_POWER_CUT : null);
+        });
         register(253, any, (p, b) -> {
             switch (b.readUnsignedByte()) {
                 case 1 -> p.addAlarm(Position.ALARM_ACCELERATION);

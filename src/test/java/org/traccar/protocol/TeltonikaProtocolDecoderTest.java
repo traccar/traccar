@@ -282,4 +282,16 @@ public class TeltonikaProtocolDecoderTest extends ProtocolTest {
 
     }
 
+    @Test
+    public void testDecodeUnplug() throws Exception {
+
+        var decoder = inject(new TeltonikaProtocolDecoder(null, true));
+        decoder.setModelOverride("FMB130");
+
+        verifyDecode(decoder, binary(
+                "0049cafe0122000f33353734353430373237313339373508010000015d3766f6a800003eef961ec6215e0063006d090031fc0704fc000200f001c8000242381c18003201c7000000e10001"),
+                position(Checks.ATTRIBUTES).attribute(Position.PREFIX_IO + 252, 0));
+
+    }
+
 }
