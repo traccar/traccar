@@ -91,6 +91,7 @@ public class Gl200TextProtocolDecoder extends BaseProtocolDecoder {
             Map.entry("55", "GL50B"),
             Map.entry("5E", "GV500MAP"),
             Map.entry("6E", "GV310LAU"),
+            Map.entry("71", "GL530MG"),
             Map.entry("74", "GV350CEU"),
             Map.entry("97", "GL30MEU"),
             Map.entry("BD", "CV200"),
@@ -472,6 +473,8 @@ public class Gl200TextProtocolDecoder extends BaseProtocolDecoder {
             if (!v[index++].isEmpty()) {
                 position.set(Position.KEY_SATELLITES, Integer.parseInt(v[index - 1]));
             }
+        } else if (model.equals("GL530MG") && v[0].endsWith("GTFRI")) {
+            index += 1; // unknown field
         } else if (!model.matches(MODELS_NO_LOCATION_EXTRAS)) {
             index = decodeLocationExtras(position, v, index);
         }
@@ -1059,6 +1062,8 @@ public class Gl200TextProtocolDecoder extends BaseProtocolDecoder {
             position.set(Position.KEY_MOTION, v[index++].isEmpty() ? null : Integer.parseInt(v[index - 1]) > 0);
             if (!extended && model.equals("GL53MG")) {
                 index += 2; // radio access technology and band
+            } else if (model.equals("GL530MG") && v[0].endsWith("GTFRI") && index == v.length - 2) {
+                return positions;
             } else if (!extended && !model.equals("GL30MEU") && !v[index++].isEmpty()) {
                 position.set(Position.PREFIX_TEMP + 1, Double.parseDouble(v[index - 1]));
             }
