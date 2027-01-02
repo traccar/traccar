@@ -37,7 +37,7 @@ public class CopyAttributesHandler extends BasePositionHandler {
         String attributesString = AttributeUtil.lookup(
                 cacheManager, Keys.PROCESSING_COPY_ATTRIBUTES, position.getDeviceId());
         Position last = cacheManager.getPosition(position.getDeviceId());
-        if (last != null && attributesString != null) {
+        if (last != null && attributesString != null && !last.getFixTime().after(position.getFixTime())) {
             for (String attribute : attributesString.split("[ ,]")) {
                 if (last.hasAttribute(attribute) && !position.hasAttribute(attribute)) {
                     position.getAttributes().put(attribute, last.getAttributes().get(attribute));
