@@ -44,6 +44,7 @@ import org.traccar.storage.query.Request;
 
 import jakarta.inject.Inject;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpSession;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.POST;
@@ -94,6 +95,11 @@ public class CommandResource extends ExtendedObjectResource<Command> {
         }
     }
 
+    private String getViewer() {
+        HttpSession session = request.getSession(false);
+        return session != null ? session.getId() : "user-" + getUserId();
+    }
+
     @GET
     @Path("send")
     public Collection<Command> get(@QueryParam("deviceId") long deviceId) throws StorageException {
@@ -139,7 +145,7 @@ public class CommandResource extends ExtendedObjectResource<Command> {
             for (Device device : devices) {
                 Command command = QueuedCommand.fromCommand(entity).toCommand();
                 command.setDeviceId(device.getId());
-                QueuedCommand queuedCommand = commandsManager.sendCommand(command);
+                QueuedCommand queuedCommand = commandsManager.sendCommand(command, getViewer());
                 if (queuedCommand != null) {
                     queuedCommands.add(queuedCommand);
                 }
@@ -149,7 +155,7 @@ public class CommandResource extends ExtendedObjectResource<Command> {
             }
         } else {
             permissionsService.checkPermission(Device.class, getUserId(), entity.getDeviceId());
-            QueuedCommand queuedCommand = commandsManager.sendCommand(entity);
+            QueuedCommand queuedCommand = commandsManager.sendCommand(entity, getViewer());
             if (queuedCommand != null) {
                 return Response.accepted(queuedCommand).build();
             }

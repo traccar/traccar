@@ -16,12 +16,15 @@
  */
 package org.traccar.database;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.traccar.BaseProtocol;
 import org.traccar.ServerManager;
 import org.traccar.broadcast.BroadcastInterface;
 import org.traccar.broadcast.BroadcastService;
 import org.traccar.command.CommandSender;
 import org.traccar.command.CommandSenderManager;
+import org.traccar.media.VideoStreamManager;
 import org.traccar.model.Command;
 import org.traccar.model.Device;
 import org.traccar.model.Event;
@@ -49,6 +52,8 @@ import java.util.Map;
 @Singleton
 public class CommandsManager implements BroadcastInterface {
 
+    private static final Logger LOGGER = LoggerFactory.getLogger(CommandsManager.class);
+
     private final Storage storage;
     private final ServerManager serverManager;
     private final SmsManager smsManager;
@@ -57,13 +62,14 @@ public class CommandsManager implements BroadcastInterface {
     private final NotificationManager notificationManager;
     private final CacheManager cacheManager;
     private final CommandSenderManager commandSenderManager;
+    private final VideoStreamManager videoStreamManager;
 
     @Inject
     public CommandsManager(
             Storage storage, ServerManager serverManager, @Nullable SmsManager smsManager,
             ConnectionManager connectionManager, BroadcastService broadcastService,
             NotificationManager notificationManager, CacheManager cacheManager,
-            CommandSenderManager commandSenderManager) {
+            CommandSenderManager commandSenderManager, VideoStreamManager videoStreamManager) {
         this.storage = storage;
         this.serverManager = serverManager;
         this.smsManager = smsManager;
@@ -72,10 +78,44 @@ public class CommandsManager implements BroadcastInterface {
         this.notificationManager = notificationManager;
         this.cacheManager = cacheManager;
         this.commandSenderManager = commandSenderManager;
+        this.videoStreamManager = videoStreamManager;
         broadcastService.registerListener(this);
     }
 
     public QueuedCommand sendCommand(Command command) throws Exception {
+        return sendCommand(command, null);
+    }
+
+    public QueuedCommand sendCommand(Command command, @Nullable String viewer) throws Exception {
+        if (!command.getTextChannel()) {
+            // same default and size as in the device protocol
+            int channel = command.getInteger(Command.KEY_INDEX, 1) & 0xFF;
+            if (Command.TYPE_VIDEO_START.equals(command.getType())) {
+                return videoStreamManager.startStream(
+                        command.getDeviceId(), channel, viewer, () -> deliverCommand(command));
+            } else if (Command.TYPE_VIDEO_STOP.equals(command.getType())) {
+                return videoStreamManager.stopStream(
+                        command.getDeviceId(), channel, viewer, () -> deliverCommand(command));
+            }
+        }
+        return deliverCommand(command);
+    }
+
+    public void stopAbandonedStreams() {
+        videoStreamManager.stopAbandonedStreams((deviceId, channel) -> {
+            Command command = new Command();
+            command.setDeviceId(deviceId);
+            command.setType(Command.TYPE_VIDEO_STOP);
+            command.set(Command.KEY_INDEX, channel);
+            try {
+                deliverCommand(command);
+            } catch (Exception e) {
+                LOGGER.warn("Failed to stop abandoned video stream", e);
+            }
+        });
+    }
+
+    private QueuedCommand deliverCommand(Command command) throws Exception {
         long deviceId = command.getDeviceId();
         Device device = storage.getObject(Device.class, new Request(
                 new Columns.All(), new Condition.Equals("id", deviceId)));
